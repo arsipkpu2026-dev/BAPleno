@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editor Berita Acara Rapat Pleno (BA Pleno)</title>
+    <title>Editor BA Pleno (Gaya MS Word)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- JSZip & docx-preview untuk render file Word (.docx) sesuai format aslinya -->
@@ -70,10 +70,10 @@
             margin-bottom: 18px;
         }
 
-        /* ==================== DAFTAR POIN TERSTRUKTUR BERTINGKAT ==================== */
+        /* ==================== DAFTAR POIN TERSTRUKTUR TANPA BATAS ==================== */
         .point-item {
             position: relative;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
 
         .point-row {
@@ -114,10 +114,11 @@
             font-style: italic;
         }
 
-        /* Tombol Aksi per Poin (Muncul saat Hover / Focus) */
+        /* Tombol Aksi per Poin (Muncul saat Hover / Focus, 100% hilang saat Print/Export) */
         .point-actions {
             display: inline-flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 3px;
             opacity: 0;
             pointer-events: none;
@@ -136,6 +137,8 @@
         .point-children {
             margin-left: 24px;
             margin-top: 2px;
+            border-left: 1px dashed rgba(148, 163, 184, 0.35);
+            padding-left: 6px;
         }
 
         /* ==================== MODE WORD ASLI (DOCX-PREVIEW) ==================== */
@@ -206,6 +209,11 @@
                 padding: 0 !important;
             }
 
+            .point-children {
+                border-left: none !important;
+                padding-left: 0 !important;
+            }
+
             #docxPreviewHost .docx-wrapper {
                 gap: 0 !important;
             }
@@ -221,9 +229,9 @@
 
     <!-- ==================== TOOLBAR ATAS GAYA MS WORD ==================== -->
     <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-300 shadow-sm">
-        <!-- Baris 1: Judul, Status Auto-Save, Upload Word, Cetak, Export, Database, Identitas -->
+        <!-- Baris 1: Judul, Auto-Save, Upload Word, Simpan, Baru, Cetak, Export, Database, Identitas -->
         <div class="bg-[#185abd] text-white px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
-            <!-- Kiri: Logo + Judul Dokumen + Indikator Auto-Save -->
+            <!-- Kiri: Logo + Judul Dokumen + Status Auto-Save -->
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center shrink-0 font-bold text-sm tracking-tight">
                     BA
@@ -232,7 +240,6 @@
                     <input id="docTitleInput" type="text" value="Berita Acara Rapat Pleno"
                         class="bg-transparent border-b border-transparent hover:border-white/50 focus:border-white focus:outline-none text-sm sm:text-base font-semibold text-white placeholder-blue-200 truncate w-44 sm:w-64"
                         title="Klik untuk mengubah judul arsip dokumen">
-                    <!-- Indikator Auto-Save -->
                     <span id="autoSaveStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/15 text-blue-50 w-fit">
                         <span id="autoSaveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
                         <span id="autoSaveText">Siap</span>
@@ -243,16 +250,22 @@
             <!-- Kanan: Tombol Aksi Utama -->
             <div class="flex flex-wrap items-center gap-1.5">
                 <!-- Upload Word (.docx) -->
-                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition shadow-sm" title="Unggah file Microsoft Word (.docx) sesuai format aslinya">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-indigo-500 hover:bg-indigo-600 text-white text-xs sm:text-sm font-medium transition shadow-sm" title="Unggah file Microsoft Word (.docx) sesuai format aslinya">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                    <span>Upload Word (.docx)</span>
+                    <span>Upload .docx</span>
                     <input id="uploadDocxInput" type="file" accept=".docx" class="hidden" onchange="handleDocxUpload(event)">
                 </label>
+
+                <!-- Simpan Manual (Ctrl+S) -->
+                <button onclick="saveCurrentDocument('Simpan Manual', true)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Simpan ke IndexedDB (Ctrl+S)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                    <span class="hidden lg:inline">Simpan</span>
+                </button>
 
                 <!-- Dokumen Baru -->
                 <button onclick="confirmNewDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buat dokumen baru dari template">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    <span class="hidden lg:inline">Dokumen Baru</span>
+                    <span class="hidden lg:inline">Baru</span>
                 </button>
 
                 <!-- Cetak / PDF -->
@@ -270,31 +283,31 @@
                 <!-- Database / Belakang Layar -->
                 <button onclick="toggleDrawer(true, 'archives')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-900/40 hover:bg-slate-900/60 border border-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buka Panel Database, Log Edit & Sinkronisasi">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
-                    <span class="hidden sm:inline">Database / Belakang Layar</span>
+                    <span class="hidden sm:inline">Database</span>
                     <span id="dbCountBadge" class="px-1.5 py-0.2 rounded-full bg-blue-400/30 text-[11px] font-semibold">0</span>
                 </button>
 
                 <!-- Identitas Editor -->
                 <button onclick="openEditorNameModal(false)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-50 text-xs sm:text-sm font-medium transition" title="Klik untuk mengganti nama Editor">
                     <svg class="w-4 h-4 text-amber-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    <span class="max-w-[110px] truncate">Editor: <strong id="editorNameDisplay">Tamu</strong></span>
+                    <span class="max-w-[100px] truncate"><strong id="editorNameDisplay">Tamu</strong></span>
                 </button>
             </div>
         </div>
 
-        <!-- Baris 2: Switcher Mode + Ribbon Formatting Teks -->
+        <!-- Baris 2: Switcher Mode + Ribbon Formatting MS Word -->
         <div class="bg-[#f3f6fa] px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-slate-700 border-t border-slate-200">
-            <!-- Kiri: Switcher Mode (Template Terstruktur vs Word Asli) -->
+            <!-- Switcher Mode -->
             <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs font-semibold">
                 <button id="modeBtn-template" onclick="switchEditorMode('template')" class="px-3 py-1.5 rounded-md bg-white text-blue-700 shadow-sm transition">
-                    Mode Template Terstruktur
+                    Mode Template BA Pleno
                 </button>
                 <button id="modeBtn-word" onclick="switchEditorMode('word')" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">
-                    Mode Word Asli (Upload .docx)
+                    Mode Word Asli (.docx)
                 </button>
             </div>
 
-            <!-- Tengah: Formatting Teks (Bold, Italic, Underline, Align) -->
+            <!-- Formatting Teks (Bold, Italic, Underline, Align, Font Size) -->
             <div class="flex flex-wrap items-center gap-1">
                 <div class="flex items-center gap-0.5 pr-2 border-r border-slate-300">
                     <button onmousedown="event.preventDefault()" onclick="execCmd('bold')" class="w-7 h-7 rounded hover:bg-slate-200 font-bold text-sm flex items-center justify-center transition" title="Tebal (Ctrl+B)">B</button>
@@ -312,19 +325,29 @@
                     <button onmousedown="event.preventDefault()" onclick="execCmd('justifyRight')" class="p-1.5 rounded hover:bg-slate-200 transition" title="Rata Kanan">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M10 12h10M6 18h14"/></svg>
                     </button>
-                    <button onmousedown="event.preventDefault()" onclick="execCmd('justifyFull')" class="p-1.5 rounded hover:bg-slate-200 transition" title="Rata Kiri-Kanan (Justify)">
+                    <button onmousedown="event.preventDefault()" onclick="execCmd('justifyFull')" class="p-1.5 rounded hover:bg-slate-200 transition" title="Rata Kiri-Kanan">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
                 </div>
 
-                <!-- Tombol Khusus Mode Word Asli: Sisipkan Daftar Poin Terstruktur -->
-                <button id="insertStructuredInWordBtn" onclick="insertStructuredBlockInWordMode()" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition shadow-sm" title="Sisipkan blok poin bertingkat (1. -> a. -> 1) -> a)) di bawah dokumen Word">
+                <div class="flex items-center gap-1 pr-2 border-r border-slate-300">
+                    <select onchange="execCmd('fontSize', this.value); this.value='';" class="text-xs bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500" title="Ukuran Font">
+                        <option value="">Ukuran Font</option>
+                        <option value="2">Kecil (10pt)</option>
+                        <option value="3">Normal (12pt)</option>
+                        <option value="4">Sedang (14pt)</option>
+                        <option value="5">Besar (18pt)</option>
+                    </select>
+                </div>
+
+                <!-- Tombol Khusus Mode Word Asli -->
+                <button id="insertStructuredInWordBtn" onclick="insertStructuredBlockInWordMode()" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition shadow-sm" title="Sisipkan blok poin terstruktur Agenda/Rekomendasi di bawah dokumen Word">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    <span>Sisipkan Daftar Poin Terstruktur</span>
+                    <span>Sisipkan Blok Agenda/Rekomendasi</span>
                 </button>
             </div>
 
-            <!-- Kanan: Info Terakhir Diedit -->
+            <!-- Info Terakhir Diedit -->
             <div class="hidden xl:flex items-center gap-1.5 text-xs text-slate-500">
                 <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span id="lastEditedTopInfo">Belum ada riwayat edit</span>
@@ -335,58 +358,79 @@
     <!-- ==================== AREA KERJA KERTAS A4 ==================== -->
     <main class="workspace-scroll flex-1 py-6 sm:py-8 px-4">
 
-        <!-- ==================== MODE 1: TEMPLATE TERSTRUKTUR ==================== -->
+        <!-- ==================== MODE 1: TEMPLATE BA PLENO TERSTRUKTUR ==================== -->
         <div id="templateModeContainer">
             <div id="a4TemplateSheet" class="a4-sheet rounded-sm">
-                <!-- Bagian Atas (Kop Surat, Judul, Pembuka, Tabel Informasi Rapat) -->
+                <!-- Kop Surat, Judul & Nomor BA, Pembuka, Tabel Informasi Rapat -->
                 <div id="tplHeaderArea" class="editable-block" contenteditable="true" spellcheck="false"></div>
 
-                <!-- BAGIAN A: POKOK-POKOK PEMBAHASAN RAPAT (TERSTRUKTUR 4 LEVEL) -->
+                <!-- BAGIAN A: AGENDA (POIN BERTINGKAT REKURSIF TANPA BATAS) -->
                 <div class="mt-4 mb-2">
-                    <div id="tplSectionATitle" class="editable-block font-bold" contenteditable="true" spellcheck="false">
-                        A. POKOK-POKOK PEMBAHASAN RAPAT
+                    <div class="flex items-center justify-between gap-2">
+                        <div id="tplAgendaTitle" class="editable-block font-bold flex-1" contenteditable="true" spellcheck="false">
+                            A. AGENDA RAPAT PLENO
+                        </div>
+                        <div class="no-print flex items-center gap-1 text-[11px] font-sans text-slate-500">
+                            <span>Tipe Utama:</span>
+                            <select id="agendaRootStyleSelect" onchange="changeRootListStyle('agenda', this.value)" class="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] text-slate-700 focus:outline-none">
+                                <option value="decimal">1. 2. 3.</option>
+                                <option value="alpha">a. b. c.</option>
+                                <option value="decimal-paren">1) 2) 3)</option>
+                                <option value="alpha-paren">a) b) c)</option>
+                                <option value="bullet">• Bullet</option>
+                            </select>
+                        </div>
                     </div>
-                    <div id="pembahasanListContainer" class="mt-1.5"></div>
-                    <!-- Tombol Tambah Poin Utama (Otomatis hilang saat cetak/export) -->
+                    <div id="agendaListContainer" class="mt-1.5"></div>
                     <div class="no-print mt-2">
-                        <button onclick="addRootPoint('pembahasan')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-sans font-medium transition">
-                            <span>+ Tambah Poin Utama (Pembahasan)</span>
+                        <button onclick="addRootPoint('agenda')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-sans font-medium transition">
+                            <span>+ Tambah Poin Agenda</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- BAGIAN B: KEPUTUSAN / KESIMPULAN RAPAT (TERSTRUKTUR 4 LEVEL) -->
+                <!-- BAGIAN B: REKOMENDASI (POIN BERTINGKAT REKURSIF TANPA BATAS) -->
                 <div class="mt-5 mb-2">
-                    <div id="tplSectionBTitle" class="editable-block font-bold" contenteditable="true" spellcheck="false">
-                        B. KEPUTUSAN / KESIMPULAN RAPAT
+                    <div class="flex items-center justify-between gap-2">
+                        <div id="tplRekomendasiTitle" class="editable-block font-bold flex-1" contenteditable="true" spellcheck="false">
+                            B. REKOMENDASI / KEPUTUSAN RAPAT
+                        </div>
+                        <div class="no-print flex items-center gap-1 text-[11px] font-sans text-slate-500">
+                            <span>Tipe Utama:</span>
+                            <select id="rekomendasiRootStyleSelect" onchange="changeRootListStyle('rekomendasi', this.value)" class="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] text-slate-700 focus:outline-none">
+                                <option value="decimal">1. 2. 3.</option>
+                                <option value="alpha">a. b. c.</option>
+                                <option value="decimal-paren">1) 2) 3)</option>
+                                <option value="alpha-paren">a) b) c)</option>
+                                <option value="bullet">• Bullet</option>
+                            </select>
+                        </div>
                     </div>
-                    <div id="tplSectionBIntro" class="editable-block text-justify mt-1 mb-1.5" contenteditable="true" spellcheck="false">
-                        Berdasarkan hasil musyawarah dan mufakat seluruh peserta Rapat Pleno, maka diputuskan dan ditetapkan hal-hal sebagai berikut:
+                    <div id="tplRekomendasiIntro" class="editable-block text-justify mt-1 mb-1.5" contenteditable="true" spellcheck="false">
+                        Berdasarkan hasil pembahasan dan musyawarah seluruh peserta Rapat Pleno, maka ditetapkan rekomendasi dan keputusan sebagai berikut:
                     </div>
-                    <div id="keputusanListContainer" class="mt-1"></div>
-                    <!-- Tombol Tambah Poin Utama (Otomatis hilang saat cetak/export) -->
+                    <div id="rekomendasiListContainer" class="mt-1"></div>
                     <div class="no-print mt-2">
-                        <button onclick="addRootPoint('keputusan')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-sans font-medium transition">
-                            <span>+ Tambah Poin Utama (Keputusan)</span>
+                        <button onclick="addRootPoint('rekomendasi')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100 text-blue-700 text-xs font-sans font-medium transition">
+                            <span>+ Tambah Poin Rekomendasi</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Bagian Bawah (Penutup & Blok Tanda Tangan) -->
+                <!-- Penutup & Blok Tanda Tangan -->
                 <div id="tplFooterArea" class="editable-block mt-4" contenteditable="true" spellcheck="false"></div>
             </div>
         </div>
 
-        <!-- ==================== MODE 2: WORD ASLI (UPLOAD .DOCX) ==================== -->
+        <!-- ==================== MODE 2: WORD ASLI (.DOCX) ==================== -->
         <div id="wordModeContainer" class="hidden">
-            <!-- State Kosong jika belum ada file Word yang diunggah -->
             <div id="wordEmptyState" class="no-print max-w-[210mm] mx-auto bg-white rounded-xl border-2 border-dashed border-slate-300 p-10 text-center shadow-sm">
                 <div class="w-14 h-14 mx-auto rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
                     <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 </div>
                 <h3 class="text-base font-semibold text-slate-800">Unggah File Microsoft Word (.docx)</h3>
                 <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-                    Format asli dokumen Word (kop surat, tabel, margin, font, perataan, dan border) akan ditampilkan utuh di atas kertas A4 dan tetap bisa langsung diedit.
+                    Format asli dokumen Word akan ditampilkan utuh, bisa langsung diedit, dan disimpan ke <strong>IndexedDB</strong> berkapasitas besar tanpa error kuota penuh.
                 </p>
                 <div class="mt-5">
                     <label class="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition shadow-sm">
@@ -397,18 +441,27 @@
                 </div>
             </div>
 
-            <!-- Kontainer Render docx-preview (100% sesuai format Word asli & editable) -->
+            <!-- Kontainer Render docx-preview -->
             <div id="docxPreviewHost" class="mx-auto"></div>
 
-            <!-- Blok Daftar Poin Terstruktur Tambahan pada Mode Word Asli -->
+            <!-- Blok Tambahan Agenda / Rekomendasi Terstruktur pada Mode Word Asli -->
             <div id="wordStructuredWrapper" class="hidden a4-sheet rounded-sm mt-5" style="min-height: auto; padding-top: 16mm; padding-bottom: 16mm;">
                 <div class="flex items-center justify-between gap-2 mb-2">
                     <div id="wordExtraTitle" class="editable-block font-bold flex-1" contenteditable="true" spellcheck="false">
-                        TAMBAHAN POIN PEMBAHASAN / KEPUTUSAN TERSTRUKTUR
+                        TAMBAHAN AGENDA / REKOMENDASI TERSTRUKTUR
                     </div>
-                    <button onclick="confirmRemoveWordStructuredBlock()" class="no-print px-2 py-1 rounded text-xs font-sans text-red-600 hover:bg-red-50 transition" title="Hapus blok tambahan ini">
-                        Hapus Blok
-                    </button>
+                    <div class="no-print flex items-center gap-2 font-sans">
+                        <select id="wordExtraRootStyleSelect" onchange="changeRootListStyle('wordExtra', this.value)" class="bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] text-slate-700 focus:outline-none">
+                            <option value="decimal">1. 2. 3.</option>
+                            <option value="alpha">a. b. c.</option>
+                            <option value="decimal-paren">1) 2) 3)</option>
+                            <option value="alpha-paren">a) b) c)</option>
+                            <option value="bullet">• Bullet</option>
+                        </select>
+                        <button onclick="confirmRemoveWordStructuredBlock()" class="px-2 py-1 rounded text-xs text-red-600 hover:bg-red-50 transition">
+                            Hapus Blok
+                        </button>
+                    </div>
                 </div>
                 <div id="wordExtraListContainer" class="mt-1"></div>
                 <div class="no-print mt-2.5">
@@ -419,14 +472,14 @@
             </div>
         </div>
 
-        <!-- Info Terakhir Diedit di Bawah Kertas (Tersembunyi saat Cetak) -->
+        <!-- Info Terakhir Diedit di Bawah Kertas -->
         <div class="no-print max-w-[210mm] mx-auto mt-3 flex flex-wrap items-center justify-between text-xs text-slate-500 px-1 gap-2">
             <span id="lastEditedBottomInfo">Terakhir diedit oleh —</span>
             <button onclick="toggleDrawer(true, 'logs')" class="text-blue-600 hover:underline font-medium">Lihat Riwayat Log Edit →</button>
         </div>
     </main>
 
-    <!-- ==================== PANEL BELAKANG LAYAR (SLIDE-OVER 3 TAB) ==================== -->
+    <!-- ==================== PANEL DATABASE / BELAKANG LAYAR (SLIDE-OVER 3 TAB) ==================== -->
     <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="no-print fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
 
     <aside id="dbDrawer" class="no-print fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
@@ -437,7 +490,7 @@
                     <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
                     Database / Belakang Layar
                 </h2>
-                <p class="text-xs text-slate-400 mt-0.5">Arsip JSON, Log Aktivitas Editor & Sinkronisasi GAS</p>
+                <p class="text-xs text-slate-400 mt-0.5">IndexedDB (BA_Pleno_DB) • Log Editor • Sinkronisasi GAS</p>
             </div>
             <button onclick="toggleDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition" title="Tutup Panel">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -459,8 +512,26 @@
 
         <!-- Konten Tab -->
         <div class="flex-1 overflow-y-auto p-5">
-            <!-- TAB 1: ARSIP DOKUMEN -->
+            <!-- TAB 1: ARSIP DOKUMEN & INFO PENYIMPANAN INDEXEDDB -->
             <div id="tabPanel-archives" class="space-y-5">
+                <!-- Info Kapasitas IndexedDB -->
+                <section class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Penyimpanan IndexedDB</span>
+                        <span id="storageUsageText" class="text-xs font-semibold text-emerald-700">Menghitung...</span>
+                    </div>
+                    <div class="w-full bg-emerald-200/70 rounded-full h-1.5 overflow-hidden">
+                        <div id="storageProgressBar" class="bg-emerald-600 h-1.5 rounded-full transition-all" style="width: 2%"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <span class="text-[11px] text-emerald-700/90">Kapasitas besar (ratusan MB), aman untuk file .docx</span>
+                        <button onclick="confirmClearAllStorage()" class="px-2.5 py-1 rounded-md bg-white border border-red-200 hover:bg-red-50 text-red-600 text-[11px] font-medium transition shrink-0">
+                            Bersihkan Penyimpanan Lokal
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Import / Export JSON -->
                 <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
                     <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Cadangkan & Pulihkan (database_ba_pleno.json)</h3>
                     <div class="grid grid-cols-2 gap-2">
@@ -476,6 +547,7 @@
                     </div>
                 </section>
 
+                <!-- Daftar Arsip -->
                 <section>
                     <div class="flex items-center justify-between mb-2">
                         <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daftar Arsip Berita Acara</h3>
@@ -551,7 +623,7 @@
 
         <!-- Footer Drawer -->
         <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
-            <span>Auto-Save: Aktif (1,5 detik)</span>
+            <span>Auto-Save IndexedDB: Aktif (1,5 detik)</span>
             <button onclick="toggleDrawer(false)" class="text-blue-600 hover:underline font-medium">Kembali ke Editor</button>
         </div>
     </aside>
@@ -593,13 +665,91 @@
 
     <!-- ==================== LOGIKA JAVASCRIPT ==================== -->
     <script>
-        // Kunci penyimpanan lokal
-        const STORAGE_KEY_DB = 'database_ba_pleno_v3';
-        const STORAGE_KEY_LOGS = 'logs_ba_pleno_v3';
-        const STORAGE_KEY_EDITOR = 'editor_name_ba_pleno';
-        const STORAGE_KEY_GAS = 'gas_webapp_url_ba_pleno';
+        // ==================== KONSTANTA & INDEXEDDB (BA_Pleno_DB) ====================
+        const IDB_NAME = 'BA_Pleno_DB';
+        const IDB_VERSION = 1;
+        const IDB_STORE = 'kv_store';
+        const KEY_EDITOR_NAME = 'editor_name_ba_pleno';
+        const KEY_GAS_URL = 'gas_webapp_url_ba_pleno';
 
-        // State Aplikasi
+        let idbInstance = null;
+
+        /**
+         * Membuka koneksi IndexedDB (BA_Pleno_DB)
+         */
+        function openIndexedDB() {
+            return new Promise((resolve, reject) => {
+                if (idbInstance) return resolve(idbInstance);
+                const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                request.onsuccess = (e) => {
+                    idbInstance = e.target.result;
+                    resolve(idbInstance);
+                };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function idbGet(key) {
+            try {
+                const db = await openIndexedDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.error('IDB Get Error:', err);
+                return null;
+            }
+        }
+
+        async function idbSet(key, value) {
+            try {
+                const db = await openIndexedDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    const req = tx.objectStore(IDB_STORE).put(value, key);
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.error('IDB Set Error:', err);
+                showToast('Gagal menulis ke IndexedDB: ' + err.message, 'error');
+                return false;
+            }
+        }
+
+        async function idbClearAll() {
+            try {
+                const db = await openIndexedDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    const req = tx.objectStore(IDB_STORE).clear();
+                    req.onsuccess = () => resolve(true);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.error('IDB Clear Error:', err);
+                return false;
+            }
+        }
+
+        // Helper aman untuk localStorage (hanya untuk nama editor & URL GAS)
+        function safeLocalGet(key, fallback = '') {
+            try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+        }
+        function safeLocalSet(key, val) {
+            try { localStorage.setItem(key, val); } catch { /* abaikan jika diblokir */ }
+        }
+
+        // ==================== STATE APLIKASI ====================
         let database = [];
         let editLogs = [];
         let activeDocId = null;
@@ -609,48 +759,66 @@
         let pendingConfirmCallback = null;
         let lastPendingActionLabel = 'Edit isi';
 
-        // State Poin Terstruktur Bertingkat (Tree)
+        // State Poin Bertingkat Tanpa Batas (AGENDA, REKOMENDASI, WORD EXTRA)
         let structuredData = {
-            pembahasan: [],
-            keputusan: [],
+            agenda: [],
+            rekomendasi: [],
             wordExtra: []
+        };
+        let rootListStyles = {
+            agenda: 'decimal',
+            rekomendasi: 'decimal',
+            wordExtra: 'decimal'
         };
         let hasWordDocument = false;
         let hasWordStructuredBlock = false;
 
-        /**
-         * Cek apakah berjalan di Google Apps Script Web App
-         */
         function isGasRuntimeAvailable() {
             return typeof google !== 'undefined' && google.script && google.script.run;
         }
 
-        /**
-         * Generator ID unik untuk node poin
-         */
         function uid() {
             return 'pt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
         }
 
         /**
-         * Penomoran Otomatis 4 Level:
-         * Level 0 (Level 1): 1., 2., 3.
-         * Level 1 (Level 2): a., b., c.
-         * Level 2 (Level 3): 1), 2), 3)
-         * Level 3 (Level 4): a), b), c)
+         * Format penomoran bebas sesuai tipe yang dipilih user di level mana pun
          */
-        function getPointMarker(level, index) {
+        function formatMarker(style, index) {
             const num = index + 1;
-            const letter = String.fromCharCode(97 + (index % 26)); // a, b, c...
-            if (level === 0) return `${num}.`;
-            if (level === 1) return `${letter}.`;
-            if (level === 2) return `${num})`;
-            return `${letter})`;
+            const letter = getAlphabetLabel(index); // a..z, aa..
+            switch (style) {
+                case 'alpha': return `${letter}.`;
+                case 'decimal-paren': return `${num})`;
+                case 'alpha-paren': return `${letter})`;
+                case 'bullet': return '•';
+                case 'decimal':
+                default: return `${num}.`;
+            }
+        }
+
+        function getAlphabetLabel(index) {
+            let label = '';
+            let n = index;
+            while (n >= 0) {
+                label = String.fromCharCode(97 + (n % 26)) + label;
+                n = Math.floor(n / 26) - 1;
+            }
+            return label;
         }
 
         /**
-         * Template Default Bagian Atas (Kop Surat, Judul, Pembuka, Tabel Info)
+         * Menentukan tipe penomoran default otomatis untuk sub-poin baru
          */
+        function getDefaultChildStyle(parentStyle) {
+            if (parentStyle === 'decimal') return 'alpha';
+            if (parentStyle === 'alpha') return 'decimal-paren';
+            if (parentStyle === 'decimal-paren') return 'alpha-paren';
+            if (parentStyle === 'alpha-paren') return 'bullet';
+            return 'decimal';
+        }
+
+        // ==================== TEMPLATE DEFAULT ====================
         function getDefaultHeaderHTML() {
             const today = new Date();
             const formattedDate = today.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -691,7 +859,7 @@
                 </div>
 
                 <p style="text-align: justify; margin-bottom: 12px;">
-                    Pada hari ini, <strong>${dayName}</strong> tanggal <strong>${formattedDate}</strong>, bertempat di <strong>Ruang Rapat Utama</strong>, telah diselenggarakan <strong>Rapat Pleno</strong> guna membahas dan menetapkan agenda sebagaimana tercantum di bawah ini.
+                    Pada hari ini, <strong>${dayName}</strong> tanggal <strong>${formattedDate}</strong>, bertempat di <strong>Ruang Rapat Utama</strong>, telah diselenggarakan <strong>Rapat Pleno</strong> guna membahas agenda dan menetapkan rekomendasi sebagai berikut.
                 </p>
 
                 <table class="info-table">
@@ -720,18 +888,10 @@
                         <td>:</td>
                         <td>Nama Notulis, S.Kom.</td>
                     </tr>
-                    <tr>
-                        <td style="font-weight: bold;">Agenda Rapat</td>
-                        <td>:</td>
-                        <td>Pembahasan dan Penetapan Hasil Rapat Pleno</td>
-                    </tr>
                 </table>
             `;
         }
 
-        /**
-         * Template Default Bagian Bawah (Penutup & Tanda Tangan)
-         */
         function getDefaultFooterHTML() {
             const today = new Date();
             const formattedDate = today.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -760,37 +920,40 @@
             `;
         }
 
-        /**
-         * Data Poin Terstruktur Default (Contoh 3 Level agar langsung terlihat jelas)
-         */
-        function getDefaultPembahasanNodes() {
+        function getDefaultAgendaNodes() {
             return [
                 {
                     id: uid(),
-                    text: 'Pembukaan rapat oleh Pimpinan Rapat dan penyampaian agenda utama Rapat Pleno.',
+                    text: 'Pembukaan rapat dan penyampaian arahan Pimpinan Rapat Pleno.',
+                    childStyle: 'alpha',
                     children: []
                 },
                 {
                     id: uid(),
-                    text: 'Pemaparan laporan evaluasi kinerja serta kendala teknis di lapangan:',
+                    text: 'Pembahasan laporan evaluasi pelaksanaan program kerja:',
+                    childStyle: 'alpha',
                     children: [
                         {
                             id: uid(),
-                            text: 'Realisasi program kerja triwulan berjalan mencapai 92% dari target yang ditetapkan.',
+                            text: 'Capaian realisasi kegiatan dan serapan anggaran triwulan berjalan.',
+                            childStyle: 'decimal-paren',
                             children: []
                         },
                         {
                             id: uid(),
-                            text: 'Beberapa usulan penyesuaian anggaran dan jadwal operasional yang memerlukan persetujuan pleno:',
+                            text: 'Identifikasi kendala teknis di lapangan yang memerlukan tindak lanjut:',
+                            childStyle: 'decimal-paren',
                             children: [
                                 {
                                     id: uid(),
-                                    text: 'Penambahan dukungan sarana administrasi dan digitalisasi arsip.',
+                                    text: 'Penyesuaian jadwal koordinasi antar unit kerja.',
+                                    childStyle: 'alpha-paren',
                                     children: []
                                 },
                                 {
                                     id: uid(),
-                                    text: 'Penjadwalan ulang rapat koordinasi teknis bersama seluruh unit kerja.',
+                                    text: 'Kebutuhan dukungan sarana administrasi dan digitalisasi arsip.',
+                                    childStyle: 'alpha-paren',
                                     children: []
                                 }
                             ]
@@ -800,24 +963,39 @@
             ];
         }
 
-        function getDefaultKeputusanNodes() {
+        function getDefaultRekomendasiNodes() {
             return [
                 {
                     id: uid(),
-                    text: 'Menyetujui dan mengesahkan laporan evaluasi serta rencana tindak lanjut hasil Rapat Pleno.',
+                    text: 'Menyetujui dan mengesahkan laporan evaluasi kinerja serta rencana tindak lanjut Rapat Pleno.',
+                    childStyle: 'alpha',
                     children: []
                 },
                 {
                     id: uid(),
-                    text: 'Menugaskan Sekretariat dan tim teknis terkait untuk menindaklanjuti keputusan rapat sesuai batas waktu yang disepakati.',
-                    children: []
+                    text: 'Menugaskan Sekretariat untuk menindaklanjuti rekomendasi berikut:',
+                    childStyle: 'decimal-paren',
+                    children: [
+                        {
+                            id: uid(),
+                            text: 'Menyusun surat edaran resmi hasil keputusan pleno paling lambat 3 hari kerja.',
+                            childStyle: 'alpha-paren',
+                            children: []
+                        },
+                        {
+                            id: uid(),
+                            text: 'Melaporkan progres tindak lanjut pada Rapat Pleno berikutnya.',
+                            childStyle: 'alpha-paren',
+                            children: []
+                        }
+                    ]
                 }
             ];
         }
 
         // ==================== INISIALISASI APLIKASI ====================
-        window.addEventListener('DOMContentLoaded', () => {
-            loadLocalData();
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadDatabaseFromIDB();
             initEditorIdentity();
             initGasEnvironment();
 
@@ -828,7 +1006,7 @@
             }
 
             // Event Listener Auto-Save untuk area teks bebas
-            ['docTitleInput', 'tplHeaderArea', 'tplSectionATitle', 'tplSectionBTitle', 'tplSectionBIntro', 'tplFooterArea', 'wordExtraTitle', 'docxPreviewHost'].forEach(id => {
+            ['docTitleInput', 'tplHeaderArea', 'tplAgendaTitle', 'tplRekomendasiTitle', 'tplRekomendasiIntro', 'tplFooterArea', 'wordExtraTitle', 'docxPreviewHost'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
                     el.addEventListener('input', () => triggerAutoSave('Edit isi'));
@@ -845,7 +1023,7 @@
             });
         });
 
-        // ==================== SWITCHER MODE (TEMPLATE vs WORD ASLI) ====================
+        // ==================== SWITCHER MODE ====================
         function switchEditorMode(mode) {
             currentMode = mode;
             const tplContainer = document.getElementById('templateModeContainer');
@@ -875,22 +1053,18 @@
         function updateWordModeVisibility() {
             const emptyState = document.getElementById('wordEmptyState');
             const extraWrapper = document.getElementById('wordStructuredWrapper');
-            if (hasWordDocument) {
-                emptyState.classList.add('hidden');
-            } else {
-                emptyState.classList.remove('hidden');
-            }
-            if (hasWordStructuredBlock) {
-                extraWrapper.classList.remove('hidden');
-            } else {
-                extraWrapper.classList.add('hidden');
-            }
+            emptyState.classList.toggle('hidden', hasWordDocument);
+            extraWrapper.classList.toggle('hidden', !hasWordStructuredBlock);
         }
 
-        // ==================== RENDER & MANIPULASI POIN TERSTRUKTUR (4 LEVEL) ====================
+        // ==================== POIN BERTINGKAT REKURSIF TANPA BATAS ====================
         function renderAllStructuredLists() {
-            renderStructuredList('pembahasan', 'pembahasanListContainer');
-            renderStructuredList('keputusan', 'keputusanListContainer');
+            document.getElementById('agendaRootStyleSelect').value = rootListStyles.agenda || 'decimal';
+            document.getElementById('rekomendasiRootStyleSelect').value = rootListStyles.rekomendasi || 'decimal';
+            document.getElementById('wordExtraRootStyleSelect').value = rootListStyles.wordExtra || 'decimal';
+
+            renderStructuredList('agenda', 'agendaListContainer');
+            renderStructuredList('rekomendasi', 'rekomendasiListContainer');
             renderStructuredList('wordExtra', 'wordExtraListContainer');
         }
 
@@ -898,16 +1072,21 @@
             const container = document.getElementById(containerId);
             if (!container) return;
             const nodes = structuredData[listKey] || [];
-            container.innerHTML = buildNodesHTML(listKey, nodes, 0);
+            const rootStyle = rootListStyles[listKey] || 'decimal';
+            container.innerHTML = buildNodesHTML(listKey, nodes, rootStyle);
         }
 
-        function buildNodesHTML(listKey, nodes, level) {
+        /**
+         * Render rekursif tanpa batas kedalaman
+         */
+        function buildNodesHTML(listKey, nodes, listStyle) {
             if (!nodes || nodes.length === 0) return '';
             return nodes.map((node, idx) => {
-                const marker = getPointMarker(level, idx);
-                const canAddSub = level < 3; // Maksimal 4 level (0, 1, 2, 3)
+                const marker = formatMarker(listStyle, idx);
+                const childStyle = node.childStyle || getDefaultChildStyle(listStyle);
                 const isFirst = idx === 0;
                 const isLast = idx === nodes.length - 1;
+                const hasChildren = Array.isArray(node.children) && node.children.length > 0;
 
                 return `
                     <div class="point-item" data-node-id="${node.id}">
@@ -919,20 +1098,26 @@
                                  data-placeholder="Ketik isi poin di sini..."
                                  oninput="handlePointTextInput('${listKey}', '${node.id}', this)">${node.text || ''}</div>
                             <div class="point-actions no-print">
-                                ${canAddSub ? `<button type="button" onmousedown="event.preventDefault()" onclick="addSubPoint('${listKey}', '${node.id}')" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-medium transition" title="Tambah sub-poin di dalam ${marker}">+ Sub-poin</button>` : ''}
+                                <button type="button" onmousedown="event.preventDefault()" onclick="addSubPoint('${listKey}', '${node.id}', '${listStyle}')" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-medium transition" title="Tambah sub-poin di dalam ${marker} (bisa bertingkat tanpa batas)">+ Sub</button>
                                 <button type="button" onmousedown="event.preventDefault()" onclick="addSiblingPoint('${listKey}', '${node.id}')" class="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-medium transition" title="Tambah poin sejajar di bawahnya">+ Poin</button>
+                                <select onchange="changeNodeChildStyle('${listKey}', '${node.id}', this.value)" class="px-1 py-0.5 rounded bg-white border border-slate-300 text-[10px] text-slate-700 focus:outline-none" title="Pilih tipe penomoran untuk sub-poin di dalam poin ini">
+                                    <option value="decimal" ${childStyle === 'decimal' ? 'selected' : ''}>Sub: 1.</option>
+                                    <option value="alpha" ${childStyle === 'alpha' ? 'selected' : ''}>Sub: a.</option>
+                                    <option value="decimal-paren" ${childStyle === 'decimal-paren' ? 'selected' : ''}>Sub: 1)</option>
+                                    <option value="alpha-paren" ${childStyle === 'alpha-paren' ? 'selected' : ''}>Sub: a)</option>
+                                    <option value="bullet" ${childStyle === 'bullet' ? 'selected' : ''}>Sub: •</option>
+                                </select>
                                 <button type="button" onmousedown="event.preventDefault()" onclick="movePoint('${listKey}', '${node.id}', -1)" ${isFirst ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-medium transition disabled:opacity-35" title="Geser ke atas">↑</button>
                                 <button type="button" onmousedown="event.preventDefault()" onclick="movePoint('${listKey}', '${node.id}', 1)" ${isLast ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-medium transition disabled:opacity-35" title="Geser ke bawah">↓</button>
-                                <button type="button" onmousedown="event.preventDefault()" onclick="deletePoint('${listKey}', '${node.id}')" class="px-1.5 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold transition" title="Hapus poin ini beserta sub-poinnya">×</button>
+                                <button type="button" onmousedown="event.preventDefault()" onclick="deletePoint('${listKey}', '${node.id}')" class="px-1.5 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold transition" title="Hapus poin ini beserta seluruh sub-poinnya">×</button>
                             </div>
                         </div>
-                        ${node.children && node.children.length > 0 ? `<div class="point-children">${buildNodesHTML(listKey, node.children, level + 1)}</div>` : ''}
+                        ${hasChildren ? `<div class="point-children">${buildNodesHTML(listKey, node.children, childStyle)}</div>` : ''}
                     </div>
                 `;
             }).join('');
         }
 
-        // Helper pencarian node di dalam tree
         function findNodeLocation(nodes, targetId) {
             for (let i = 0; i < nodes.length; i++) {
                 if (nodes[i].id === targetId) {
@@ -969,18 +1154,37 @@
             }, 30);
         }
 
+        function changeRootListStyle(listKey, newStyle) {
+            rootListStyles[listKey] = newStyle;
+            renderAllStructuredLists();
+            triggerAutoSave('Ubah tipe nomor');
+        }
+
+        function changeNodeChildStyle(listKey, nodeId, newStyle) {
+            const loc = findNodeLocation(structuredData[listKey], nodeId);
+            if (!loc) return;
+            loc.node.childStyle = newStyle;
+            renderAllStructuredLists();
+            triggerAutoSave('Ubah tipe sub-poin');
+        }
+
         function addRootPoint(listKey) {
-            const newNode = { id: uid(), text: '', children: [] };
+            const defaultChild = getDefaultChildStyle(rootListStyles[listKey] || 'decimal');
+            const newNode = { id: uid(), text: '', childStyle: defaultChild, children: [] };
             structuredData[listKey].push(newNode);
             renderAllStructuredLists();
             focusPointNode(newNode.id);
             triggerAutoSave('Tambah poin utama');
         }
 
-        function addSubPoint(listKey, parentId) {
+        function addSubPoint(listKey, parentId, currentListStyle) {
             const loc = findNodeLocation(structuredData[listKey], parentId);
             if (!loc) return;
-            const newNode = { id: uid(), text: '', children: [] };
+            if (!loc.node.childStyle) {
+                loc.node.childStyle = getDefaultChildStyle(currentListStyle);
+            }
+            const nextChildStyle = getDefaultChildStyle(loc.node.childStyle);
+            const newNode = { id: uid(), text: '', childStyle: nextChildStyle, children: [] };
             if (!Array.isArray(loc.node.children)) loc.node.children = [];
             loc.node.children.push(newNode);
             renderAllStructuredLists();
@@ -991,7 +1195,12 @@
         function addSiblingPoint(listKey, nodeId) {
             const loc = findNodeLocation(structuredData[listKey], nodeId);
             if (!loc) return;
-            const newNode = { id: uid(), text: '', children: [] };
+            const newNode = {
+                id: uid(),
+                text: '',
+                childStyle: loc.node.childStyle || 'alpha',
+                children: []
+            };
             loc.parentArray.splice(loc.index + 1, 0, newNode);
             renderAllStructuredLists();
             focusPointNode(newNode.id);
@@ -1051,7 +1260,6 @@
                         useBase64URL: true
                     });
 
-                    // Aktifkan contenteditable pada setiap halaman hasil render agar bisa langsung diedit
                     host.querySelectorAll('section.docx').forEach(sec => {
                         sec.setAttribute('contenteditable', 'true');
                         sec.setAttribute('spellcheck', 'false');
@@ -1063,8 +1271,8 @@
                     document.getElementById('docTitleInput').value = cleanTitle;
 
                     switchEditorMode('word');
-                    saveCurrentDocument('Upload Word (.docx)', false);
-                    showToast(`File "${file.name}" berhasil dimuat sesuai format aslinya!`, 'success');
+                    await saveCurrentDocument('Upload Word (.docx)', false);
+                    showToast(`File "${file.name}" berhasil dimuat & disimpan ke IndexedDB!`, 'success');
                 } catch (err) {
                     console.error(err);
                     showToast('Gagal merender file .docx: ' + err.message, 'error');
@@ -1080,32 +1288,32 @@
             hasWordStructuredBlock = true;
             if (structuredData.wordExtra.length === 0) {
                 structuredData.wordExtra = [
-                    { id: uid(), text: 'Poin pembahasan atau keputusan tambahan...', children: [] }
+                    { id: uid(), text: 'Poin Agenda / Rekomendasi tambahan...', childStyle: 'alpha', children: [] }
                 ];
             }
             renderAllStructuredLists();
             updateWordModeVisibility();
             document.getElementById('wordStructuredWrapper').scrollIntoView({ behavior: 'smooth', block: 'center' });
-            triggerAutoSave('Sisipkan blok poin terstruktur');
-            showToast('Blok Daftar Poin Terstruktur ditambahkan di bawah dokumen Word.', 'info');
+            triggerAutoSave('Sisipkan blok terstruktur');
+            showToast('Blok Agenda / Rekomendasi Terstruktur ditambahkan di bawah dokumen Word.', 'info');
         }
 
         function confirmRemoveWordStructuredBlock() {
             openConfirmModal(
-                'Hapus Blok Poin Terstruktur?',
+                'Hapus Blok Tambahan?',
                 'Blok daftar poin tambahan di bawah dokumen Word akan dihapus.',
                 () => {
                     hasWordStructuredBlock = false;
                     structuredData.wordExtra = [];
                     updateWordModeVisibility();
-                    triggerAutoSave('Hapus blok poin tambahan');
+                    triggerAutoSave('Hapus blok tambahan');
                 }
             );
         }
 
         // ==================== IDENTITAS EDITOR ====================
         function initEditorIdentity() {
-            currentEditorName = localStorage.getItem(STORAGE_KEY_EDITOR) || '';
+            currentEditorName = safeLocalGet(KEY_EDITOR_NAME, '');
             if (!currentEditorName) {
                 document.getElementById('editorNameDisplay').textContent = 'Belum disetel';
                 openEditorNameModal(true);
@@ -1142,20 +1350,20 @@
                 return;
             }
             currentEditorName = name;
-            localStorage.setItem(STORAGE_KEY_EDITOR, currentEditorName);
+            safeLocalSet(KEY_EDITOR_NAME, currentEditorName);
             document.getElementById('editorNameDisplay').textContent = currentEditorName;
             closeEditorNameModal();
             showToast(`Identitas editor aktif: ${currentEditorName}`, 'success');
         }
 
-        // ==================== AUTO-SAVE OTOMATIS (DEBOUNCE 1,5 DETIK) ====================
+        // ==================== AUTO-SAVE OTOMATIS (1,5 DETIK) ====================
         function triggerAutoSave(actionLabel = 'Edit isi') {
             lastPendingActionLabel = actionLabel;
             setAutoSaveUI('typing');
             clearTimeout(autoSaveTimer);
-            autoSaveTimer = setTimeout(() => {
+            autoSaveTimer = setTimeout(async () => {
                 setAutoSaveUI('saving');
-                saveCurrentDocument(lastPendingActionLabel, false);
+                await saveCurrentDocument(lastPendingActionLabel, false);
             }, 1500);
         }
 
@@ -1185,35 +1393,72 @@
             triggerAutoSave('Format teks');
         }
 
-        // ==================== MANAJEMEN DATABASE & LOG EDIT ====================
-        function loadLocalData() {
-            try {
-                const rawDb = localStorage.getItem(STORAGE_KEY_DB);
-                database = rawDb ? JSON.parse(rawDb) : [];
-                if (!Array.isArray(database)) database = [];
-
-                const rawLogs = localStorage.getItem(STORAGE_KEY_LOGS);
-                editLogs = rawLogs ? JSON.parse(rawLogs) : [];
-                if (!Array.isArray(editLogs)) editLogs = [];
-            } catch (err) {
-                database = [];
-                editLogs = [];
-            }
+        // ==================== MANAJEMEN DATABASE INDEXEDDB & LOG ====================
+        async function loadDatabaseFromIDB() {
+            const savedDocs = await idbGet('documents');
+            const savedLogs = await idbGet('logs');
+            database = Array.isArray(savedDocs) ? savedDocs : [];
+            editLogs = Array.isArray(savedLogs) ? savedLogs : [];
             updateCounters();
             renderArchiveList();
             renderLogList();
+            updateStorageEstimateUI();
         }
 
-        function persistLocalData() {
+        async function persistDatabaseToIDB() {
+            await idbSet('documents', database);
+            await idbSet('logs', editLogs);
+            updateCounters();
+            renderArchiveList();
+            renderLogList();
+            updateStorageEstimateUI();
+        }
+
+        async function updateStorageEstimateUI() {
+            const usageEl = document.getElementById('storageUsageText');
+            const barEl = document.getElementById('storageProgressBar');
+            if (!usageEl || !barEl) return;
+
             try {
-                localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(database));
-                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(editLogs));
-                updateCounters();
-                renderArchiveList();
-                renderLogList();
-            } catch (err) {
-                showToast('Penyimpanan lokal penuh. Disarankan Export JSON.', 'error');
+                const approxBytes = new Blob([JSON.stringify({ database, editLogs })]).size;
+                const formatBytes = (b) => {
+                    if (b < 1024) return b + ' B';
+                    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+                    return (b / 1048576).toFixed(2) + ' MB';
+                };
+
+                if (navigator.storage && navigator.storage.estimate) {
+                    const est = await navigator.storage.estimate();
+                    const quotaMB = est.quota ? (est.quota / 1048576).toFixed(0) : '500+';
+                    const pct = est.quota ? Math.min(100, Math.max(2, ((est.usage || approxBytes) / est.quota) * 100)) : 2;
+                    usageEl.textContent = `${formatBytes(approxBytes)} terpakai (Kuota ~${quotaMB} MB)`;
+                    barEl.style.width = `${pct.toFixed(1)}%`;
+                } else {
+                    usageEl.textContent = `${formatBytes(approxBytes)} terpakai`;
+                    barEl.style.width = '5%';
+                }
+            } catch {
+                usageEl.textContent = 'IndexedDB Aktif';
             }
+        }
+
+        function confirmClearAllStorage() {
+            openConfirmModal(
+                'Bersihkan Penyimpanan Lokal?',
+                'Seluruh arsip dokumen dan riwayat log di IndexedDB browser ini akan dihapus permanen. Pastikan Anda sudah Export JSON jika masih dibutuhkan.',
+                async () => {
+                    await idbClearAll();
+                    database = [];
+                    editLogs = [];
+                    activeDocId = null;
+                    createNewDocument(false);
+                    updateCounters();
+                    renderArchiveList();
+                    renderLogList();
+                    updateStorageEstimateUI();
+                    showToast('Seluruh penyimpanan lokal IndexedDB telah dibersihkan.', 'info');
+                }
+            );
         }
 
         function updateCounters() {
@@ -1231,7 +1476,7 @@
                 action,
                 docTitle
             });
-            if (editLogs.length > 250) editLogs = editLogs.slice(0, 250);
+            if (editLogs.length > 300) editLogs = editLogs.slice(0, 300);
         }
 
         function updateLastEditedInfo(editorName, isoDate) {
@@ -1250,7 +1495,7 @@
             bottomEl.textContent = label;
         }
 
-        function saveCurrentDocument(actionLabel = 'Edit isi', showNotify = false) {
+        async function saveCurrentDocument(actionLabel = 'Edit isi', showNotify = false) {
             const title = document.getElementById('docTitleInput').value.trim() || 'Berita Acara Tanpa Judul';
             const nowIso = new Date().toISOString();
             const editor = currentEditorName || 'Tamu';
@@ -1260,12 +1505,13 @@
                 title,
                 mode: currentMode,
                 headerHtml: document.getElementById('tplHeaderArea').innerHTML,
-                sectionATitle: document.getElementById('tplSectionATitle').innerHTML,
-                sectionBTitle: document.getElementById('tplSectionBTitle').innerHTML,
-                sectionBIntro: document.getElementById('tplSectionBIntro').innerHTML,
+                agendaTitle: document.getElementById('tplAgendaTitle').innerHTML,
+                rekomendasiTitle: document.getElementById('tplRekomendasiTitle').innerHTML,
+                rekomendasiIntro: document.getElementById('tplRekomendasiIntro').innerHTML,
                 footerHtml: document.getElementById('tplFooterArea').innerHTML,
-                pembahasan: JSON.parse(JSON.stringify(structuredData.pembahasan)),
-                keputusan: JSON.parse(JSON.stringify(structuredData.keputusan)),
+                rootListStyles: { ...rootListStyles },
+                agenda: JSON.parse(JSON.stringify(structuredData.agenda)),
+                rekomendasi: JSON.parse(JSON.stringify(structuredData.rekomendasi)),
                 hasWordDocument,
                 wordHtml: hasWordDocument ? document.getElementById('docxPreviewHost').innerHTML : '',
                 hasWordStructuredBlock,
@@ -1292,13 +1538,13 @@
             }
 
             addEditLog(actionLabel, title);
-            persistLocalData();
+            await persistDatabaseToIDB();
             updateLastEditedInfo(editor, nowIso);
             setAutoSaveUI('saved');
             syncToGas(false);
 
             if (showNotify) {
-                showToast(`"${title}" berhasil disimpan.`, 'success');
+                showToast(`"${title}" berhasil disimpan ke IndexedDB.`, 'success');
             }
         }
 
@@ -1310,27 +1556,28 @@
             );
         }
 
-        function createNewDocument(logAction = true) {
+        async function createNewDocument(logAction = true) {
             activeDocId = null;
             hasWordDocument = false;
             hasWordStructuredBlock = false;
             document.getElementById('docTitleInput').value = 'Berita Acara Rapat Pleno Baru';
             document.getElementById('tplHeaderArea').innerHTML = getDefaultHeaderHTML();
-            document.getElementById('tplSectionATitle').innerHTML = 'A. POKOK-POKOK PEMBAHASAN RAPAT';
-            document.getElementById('tplSectionBTitle').innerHTML = 'B. KEPUTUSAN / KESIMPULAN RAPAT';
-            document.getElementById('tplSectionBIntro').innerHTML = 'Berdasarkan hasil musyawarah dan mufakat seluruh peserta Rapat Pleno, maka diputuskan dan ditetapkan hal-hal sebagai berikut:';
+            document.getElementById('tplAgendaTitle').innerHTML = 'A. AGENDA RAPAT PLENO';
+            document.getElementById('tplRekomendasiTitle').innerHTML = 'B. REKOMENDASI / KEPUTUSAN RAPAT';
+            document.getElementById('tplRekomendasiIntro').innerHTML = 'Berdasarkan hasil pembahasan dan musyawarah seluruh peserta Rapat Pleno, maka ditetapkan rekomendasi dan keputusan sebagai berikut:';
             document.getElementById('tplFooterArea').innerHTML = getDefaultFooterHTML();
             document.getElementById('docxPreviewHost').innerHTML = '';
 
-            structuredData.pembahasan = getDefaultPembahasanNodes();
-            structuredData.keputusan = getDefaultKeputusanNodes();
+            rootListStyles = { agenda: 'decimal', rekomendasi: 'decimal', wordExtra: 'decimal' };
+            structuredData.agenda = getDefaultAgendaNodes();
+            structuredData.rekomendasi = getDefaultRekomendasiNodes();
             structuredData.wordExtra = [];
 
             renderAllStructuredLists();
             switchEditorMode('template');
 
             if (logAction) {
-                saveCurrentDocument('Buat dokumen baru', false);
+                await saveCurrentDocument('Buat dokumen baru', false);
                 showToast('Template Berita Acara baru telah dibuat.', 'info');
             } else {
                 updateLastEditedInfo('', null);
@@ -1346,18 +1593,24 @@
             activeDocId = doc.id;
             document.getElementById('docTitleInput').value = doc.title || 'Berita Acara Rapat Pleno';
             document.getElementById('tplHeaderArea').innerHTML = doc.headerHtml || getDefaultHeaderHTML();
-            document.getElementById('tplSectionATitle').innerHTML = doc.sectionATitle || 'A. POKOK-POKOK PEMBAHASAN RAPAT';
-            document.getElementById('tplSectionBTitle').innerHTML = doc.sectionBTitle || 'B. KEPUTUSAN / KESIMPULAN RAPAT';
-            document.getElementById('tplSectionBIntro').innerHTML = doc.sectionBIntro || 'Berdasarkan hasil musyawarah dan mufakat seluruh peserta Rapat Pleno, maka diputuskan dan ditetapkan hal-hal sebagai berikut:';
+            document.getElementById('tplAgendaTitle').innerHTML = doc.agendaTitle || 'A. AGENDA RAPAT PLENO';
+            document.getElementById('tplRekomendasiTitle').innerHTML = doc.rekomendasiTitle || 'B. REKOMENDASI / KEPUTUSAN RAPAT';
+            document.getElementById('tplRekomendasiIntro').innerHTML = doc.rekomendasiIntro || 'Berdasarkan hasil pembahasan dan musyawarah seluruh peserta Rapat Pleno, maka ditetapkan rekomendasi dan keputusan sebagai berikut:';
             document.getElementById('tplFooterArea').innerHTML = doc.footerHtml || getDefaultFooterHTML();
 
-            structuredData.pembahasan = Array.isArray(doc.pembahasan) ? JSON.parse(JSON.stringify(doc.pembahasan)) : getDefaultPembahasanNodes();
-            structuredData.keputusan = Array.isArray(doc.keputusan) ? JSON.parse(JSON.stringify(doc.keputusan)) : getDefaultKeputusanNodes();
+            rootListStyles = {
+                agenda: doc.rootListStyles?.agenda || 'decimal',
+                rekomendasi: doc.rootListStyles?.rekomendasi || 'decimal',
+                wordExtra: doc.rootListStyles?.wordExtra || 'decimal'
+            };
+
+            structuredData.agenda = Array.isArray(doc.agenda) ? JSON.parse(JSON.stringify(doc.agenda)) : getDefaultAgendaNodes();
+            structuredData.rekomendasi = Array.isArray(doc.rekomendasi) ? JSON.parse(JSON.stringify(doc.rekomendasi)) : getDefaultRekomendasiNodes();
 
             hasWordDocument = Boolean(doc.hasWordDocument && doc.wordHtml);
             document.getElementById('docxPreviewHost').innerHTML = hasWordDocument ? doc.wordHtml : '';
             hasWordStructuredBlock = Boolean(doc.hasWordStructuredBlock);
-            document.getElementById('wordExtraTitle').innerHTML = doc.wordExtraTitle || 'TAMBAHAN POIN PEMBAHASAN / KEPUTUSAN TERSTRUKTUR';
+            document.getElementById('wordExtraTitle').innerHTML = doc.wordExtraTitle || 'TAMBAHAN AGENDA / REKOMENDASI TERSTRUKTUR';
             structuredData.wordExtra = Array.isArray(doc.wordExtra) ? JSON.parse(JSON.stringify(doc.wordExtra)) : [];
 
             renderAllStructuredLists();
@@ -1372,7 +1625,7 @@
             }
         }
 
-        function duplicateDocument(id) {
+        async function duplicateDocument(id) {
             const doc = database.find(item => item.id === id);
             if (!doc) return;
             const nowIso = new Date().toISOString();
@@ -1386,7 +1639,7 @@
             };
             database.unshift(copy);
             addEditLog('Duplikat dokumen', copy.title);
-            persistLocalData();
+            await persistDatabaseToIDB();
             syncToGas(false);
             showToast('Dokumen berhasil diduplikat.', 'success');
         }
@@ -1397,11 +1650,11 @@
             openConfirmModal(
                 'Hapus Arsip?',
                 `Yakin ingin menghapus "${doc.title}" dari database?`,
-                () => {
+                async () => {
                     database = database.filter(item => item.id !== id);
                     if (activeDocId === id) activeDocId = null;
                     addEditLog('Hapus dokumen', doc.title);
-                    persistLocalData();
+                    await persistDatabaseToIDB();
                     syncToGas(false);
                     showToast('Arsip berhasil dihapus.', 'info');
                 }
@@ -1412,10 +1665,10 @@
             if (editLogs.length === 0) return;
             openConfirmModal(
                 'Bersihkan Semua Log Edit?',
-                'Seluruh riwayat aktivitas edit akan dihapus permanen dari browser ini.',
-                () => {
+                'Seluruh riwayat aktivitas edit akan dihapus permanen.',
+                async () => {
                     editLogs = [];
-                    persistLocalData();
+                    await persistDatabaseToIDB();
                     showToast('Riwayat log edit telah dibersihkan.', 'info');
                 }
             );
@@ -1447,7 +1700,7 @@
                 const dateLabel = doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('id-ID', {
                     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
                 }) : '-';
-                const modeLabel = doc.mode === 'word' ? 'Word Asli' : 'Template Terstruktur';
+                const modeLabel = doc.mode === 'word' ? 'Word Asli (.docx)' : 'Template BA Pleno';
 
                 return `
                     <div class="p-3 rounded-xl border ${isActive ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white hover:border-slate-300'} transition shadow-sm">
@@ -1521,19 +1774,17 @@
             }).join('');
         }
 
-        // ==================== CETAK PDF & EXPORT .DOC BERSIH (TANPA TOMBOL AKSI) ====================
+        // ==================== CETAK PDF & EXPORT .DOC BERSIH ====================
         function printDocument() {
             window.print();
         }
 
-        /**
-         * Konversi tree poin menjadi HTML tabel/blok bersih untuk Export .doc (tanpa tombol aksi)
-         */
-        function buildCleanExportNodesHTML(nodes, level = 0) {
+        function buildCleanExportNodesHTML(nodes, listStyle, depth = 0) {
             if (!nodes || nodes.length === 0) return '';
-            const marginLeft = level * 20;
+            const marginLeft = depth * 20;
             return nodes.map((node, idx) => {
-                const marker = getPointMarker(level, idx);
+                const marker = formatMarker(listStyle, idx);
+                const childStyle = node.childStyle || getDefaultChildStyle(listStyle);
                 return `
                     <table style="width: 100%; border-collapse: collapse; margin-left: ${marginLeft}px; margin-bottom: 3px;">
                         <tr>
@@ -1541,7 +1792,7 @@
                             <td style="vertical-align: top; text-align: justify; padding: 1px 0; border: none;">${node.text || ''}</td>
                         </tr>
                     </table>
-                    ${node.children && node.children.length > 0 ? buildCleanExportNodesHTML(node.children, level + 1) : ''}
+                    ${node.children && node.children.length > 0 ? buildCleanExportNodesHTML(node.children, childStyle, depth + 1) : ''}
                 `;
             }).join('');
         }
@@ -1555,11 +1806,11 @@
             if (currentMode === 'template') {
                 bodyContent = `
                     ${document.getElementById('tplHeaderArea').innerHTML}
-                    <div style="font-weight: bold; margin-top: 14px; margin-bottom: 6px;">${document.getElementById('tplSectionATitle').innerHTML}</div>
-                    ${buildCleanExportNodesHTML(structuredData.pembahasan, 0)}
-                    <div style="font-weight: bold; margin-top: 16px; margin-bottom: 6px;">${document.getElementById('tplSectionBTitle').innerHTML}</div>
-                    <div style="text-align: justify; margin-bottom: 6px;">${document.getElementById('tplSectionBIntro').innerHTML}</div>
-                    ${buildCleanExportNodesHTML(structuredData.keputusan, 0)}
+                    <div style="font-weight: bold; margin-top: 14px; margin-bottom: 6px;">${document.getElementById('tplAgendaTitle').innerHTML}</div>
+                    ${buildCleanExportNodesHTML(structuredData.agenda, rootListStyles.agenda || 'decimal', 0)}
+                    <div style="font-weight: bold; margin-top: 16px; margin-bottom: 6px;">${document.getElementById('tplRekomendasiTitle').innerHTML}</div>
+                    <div style="text-align: justify; margin-bottom: 6px;">${document.getElementById('tplRekomendasiIntro').innerHTML}</div>
+                    ${buildCleanExportNodesHTML(structuredData.rekomendasi, rootListStyles.rekomendasi || 'decimal', 0)}
                     ${document.getElementById('tplFooterArea').innerHTML}
                 `;
             } else {
@@ -1569,7 +1820,7 @@
                 if (hasWordStructuredBlock) {
                     bodyContent += `
                         <div style="font-weight: bold; margin-top: 18px; margin-bottom: 8px;">${document.getElementById('wordExtraTitle').innerHTML}</div>
-                        ${buildCleanExportNodesHTML(structuredData.wordExtra, 0)}
+                        ${buildCleanExportNodesHTML(structuredData.wordExtra, rootListStyles.wordExtra || 'decimal', 0)}
                     `;
                 }
             }
@@ -1625,7 +1876,7 @@
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => {
+            reader.onload = async (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (Array.isArray(parsed)) {
@@ -1636,8 +1887,8 @@
                     } else {
                         throw new Error('Format JSON tidak dikenali.');
                     }
-                    persistLocalData();
-                    showToast(`Berhasil mengimpor ${database.length} dokumen.`, 'success');
+                    await persistDatabaseToIDB();
+                    showToast(`Berhasil mengimpor ${database.length} dokumen ke IndexedDB.`, 'success');
                 } catch (err) {
                     showToast('Gagal membaca JSON: ' + err.message, 'error');
                 } finally {
@@ -1657,14 +1908,14 @@
                 runtimeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700';
                 runtimeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Browser Lokal';
             }
-            const savedUrl = localStorage.getItem(STORAGE_KEY_GAS) || '';
+            const savedUrl = safeLocalGet(KEY_GAS_URL, '');
             document.getElementById('gasUrlInput').value = savedUrl;
             updateGasStatus(savedUrl ? 'ready' : 'local');
         }
 
         function saveGasUrl() {
             const url = document.getElementById('gasUrlInput').value.trim();
-            localStorage.setItem(STORAGE_KEY_GAS, url);
+            safeLocalSet(KEY_GAS_URL, url);
             updateGasStatus(url ? 'ready' : 'local');
             showToast(url ? 'URL Google Apps Script disimpan.' : 'URL GAS dikosongkan.', 'info');
         }
@@ -1687,7 +1938,7 @@
             if (isGasRuntimeAvailable()) {
                 updateGasStatus('syncing', 'Mengambil...');
                 google.script.run
-                    .withSuccessHandler((res) => {
+                    .withSuccessHandler(async (res) => {
                         try {
                             const data = typeof res === 'string' ? JSON.parse(res) : res;
                             if (Array.isArray(data)) database = data;
@@ -1695,7 +1946,7 @@
                                 database = data.documents;
                                 if (Array.isArray(data.logs)) editLogs = data.logs;
                             }
-                            persistLocalData();
+                            await persistDatabaseToIDB();
                             updateGasStatus('connected', 'Tersinkron');
                             if (manual) showToast('Data berhasil ditarik dari Google Drive.', 'success');
                         } catch (e) {
@@ -1726,7 +1977,7 @@
                     database = data.documents;
                     if (Array.isArray(data.logs)) editLogs = data.logs;
                 }
-                persistLocalData();
+                await persistDatabaseToIDB();
                 updateGasStatus('connected', 'Tersinkron');
                 if (manual) showToast('Data berhasil ditarik dari Google Drive.', 'success');
             } catch (err) {
@@ -1779,6 +2030,7 @@
             const backdrop = document.getElementById('drawerBackdrop');
             if (open) {
                 switchDrawerTab(defaultTab);
+                updateStorageEstimateUI();
                 backdrop.classList.remove('hidden');
                 drawer.classList.remove('translate-x-full');
             } else {
