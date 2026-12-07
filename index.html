@@ -6,20 +6,21 @@
     <title>Editor Berita Acara Rapat Pleno — Gaya MS Word</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter untuk UI & Tinos (mirip Times New Roman) untuk Dokumen -->
+    <!-- Mammoth.js untuk membaca file Microsoft Word (.docx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+    <!-- Google Fonts: Inter (UI) & Tinos (Dokumen Resmi mirip Times New Roman) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-    
+
     <style>
-        /* Pengaturan Font UI */
         body {
             font-family: 'Inter', sans-serif;
             background-color: #e5e7eb;
             color: #1f2937;
         }
 
-        /* Pengaturan Kertas A4 (210mm x 297mm) */
+        /* Kertas A4 (210mm x 297mm) */
         .a4-sheet {
             width: 210mm;
             min-height: 297mm;
@@ -35,7 +36,11 @@
             box-sizing: border-box;
         }
 
-        /* Responsif untuk layar kecil agar kertas bisa digulir dengan nyaman */
+        .a4-sheet:focus {
+            box-shadow: 0 12px 30px -5px rgba(24, 90, 189, 0.22), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Responsif scroll horizontal pada layar sempit */
         @media (max-width: 850px) {
             .workspace-scroll {
                 overflow-x: auto;
@@ -44,19 +49,29 @@
             }
         }
 
-        /* Styling elemen di dalam editor dokumen */
-        .a4-sheet h1, .a4-sheet h2, .a4-sheet h3 {
-            font-weight: 700;
-        }
+        /* Styling elemen di dalam editor A4 (termasuk hasil import Mammoth .docx) */
+        .a4-sheet h1 { font-size: 16pt; font-weight: 700; margin: 10px 0 6px 0; }
+        .a4-sheet h2 { font-size: 14pt; font-weight: 700; margin: 10px 0 6px 0; }
+        .a4-sheet h3 { font-size: 12.5pt; font-weight: 700; margin: 8px 0 4px 0; }
+        .a4-sheet p { margin-bottom: 8px; }
 
-        .a4-sheet table.info-table {
+        .a4-sheet table {
             width: 100%;
             border-collapse: collapse;
-            margin: 12px 0 18px 0;
+            margin: 10px 0 14px 0;
         }
 
         .a4-sheet table.info-table td {
             padding: 4px 6px;
+            vertical-align: top;
+            border: none;
+        }
+
+        /* Tabel umum dari hasil upload Word agar tetap rapi */
+        .a4-sheet table.docx-table td,
+        .a4-sheet table.docx-table th {
+            border: 1px solid #000000;
+            padding: 5px 8px;
             vertical-align: top;
         }
 
@@ -76,7 +91,6 @@
             margin-bottom: 4px;
         }
 
-        /* Garis bawah ganda untuk Kop Surat */
         .kop-divider {
             border-top: 3px solid #000000;
             border-bottom: 1px solid #000000;
@@ -85,12 +99,7 @@
             margin-bottom: 18px;
         }
 
-        /* Indikator visual halus saat menyorot teks di editor */
-        .a4-sheet:focus {
-            box-shadow: 0 12px 30px -5px rgba(37, 99, 235, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Styling Print / Cetak PDF Presisi A4 */
+        /* Cetak / Simpan PDF Presisi A4 */
         @media print {
             @page {
                 size: A4 portrait;
@@ -133,55 +142,74 @@
 
     <!-- ==================== TOOLBAR ATAS GAYA MS WORD ==================== -->
     <header class="no-print sticky top-0 z-30 bg-white border-b border-gray-300 shadow-sm">
-        <!-- Baris 1: Judul Aplikasi, Nama Dokumen Aktif, & Aksi Utama -->
+        <!-- Baris 1: Judul Dokumen, Status Auto-Save, Upload Word, Cetak, Export, Identitas Editor & Database -->
         <div class="bg-[#185abd] text-white px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-8 h-8 rounded bg-white/15 flex items-center justify-center shrink-0 font-bold text-sm tracking-tight">
+            <!-- Kiri: Ikon + Judul Dokumen + Status Auto-Save -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center shrink-0 font-bold text-sm tracking-tight">
                     BA
                 </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <input id="docTitleInput" type="text" value="Berita Acara Rapat Pleno" 
-                            class="bg-transparent border-b border-transparent hover:border-white/50 focus:border-white focus:outline-none text-sm sm:text-base font-semibold text-white placeholder-blue-200 truncate w-48 sm:w-72"
-                            title="Klik untuk mengubah nama arsip dokumen">
-                        <span id="saveStatusBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white/20 text-blue-50">
-                            Belum disimpan
-                        </span>
-                    </div>
+                <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
+                    <input id="docTitleInput" type="text" value="Berita Acara Rapat Pleno"
+                        class="bg-transparent border-b border-transparent hover:border-white/50 focus:border-white focus:outline-none text-sm sm:text-base font-semibold text-white placeholder-blue-200 truncate w-44 sm:w-64"
+                        title="Klik untuk mengubah judul arsip dokumen">
+                    <!-- Indikator Auto-Save Real-Time -->
+                    <span id="autoSaveStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/15 text-blue-50 w-fit">
+                        <span id="autoSaveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                        <span id="autoSaveText">Siap</span>
+                    </span>
                 </div>
             </div>
 
-            <!-- Tombol Aksi Utama -->
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <button onclick="saveCurrentDocument()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition shadow-sm" title="Simpan perubahan ke Database">
+            <!-- Kanan: Tombol Aksi Utama & Identitas Editor -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Upload Word (.docx) -->
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700 text-white text-xs sm:text-sm font-medium transition shadow-sm" title="Unggah file Microsoft Word (.docx) ke kertas A4">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    <span>Upload Word (.docx)</span>
+                    <input id="uploadDocxInput" type="file" accept=".docx" class="hidden" onchange="handleDocxUpload(event)">
+                </label>
+
+                <!-- Simpan Manual -->
+                <button onclick="saveCurrentDocument('Simpan Manual', true)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-medium transition shadow-sm" title="Simpan Sekarang (Ctrl+S)">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-                    <span>Simpan ke Database</span>
+                    <span class="hidden md:inline">Simpan</span>
                 </button>
 
-                <button onclick="confirmNewDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buat dokumen baru dari template standar">
+                <!-- Dokumen Baru -->
+                <button onclick="confirmNewDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buat dokumen baru dari template">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                    <span class="hidden md:inline">Dokumen Baru</span>
+                    <span class="hidden lg:inline">Baru</span>
                 </button>
 
-                <button onclick="printDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Cetak atau Simpan sebagai PDF">
+                <!-- Cetak / PDF -->
+                <button onclick="printDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Cetak atau Simpan PDF (A4)">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span class="hidden sm:inline">Cetak / PDF</span>
+                    <span class="hidden md:inline">Cetak / PDF</span>
                 </button>
 
-                <button onclick="exportToWord()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Unduh sebagai file Microsoft Word (.doc)">
+                <!-- Export .doc -->
+                <button onclick="exportToWord()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Unduh sebagai file Word (.doc)">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span class="hidden sm:inline">Export .doc</span>
+                    <span class="hidden md:inline">Export .doc</span>
                 </button>
 
-                <button onclick="toggleDrawer(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900/40 hover:bg-slate-900/60 border border-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buka Panel Database / Belakang Layar">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
-                    <span>Database / Belakang Layar</span>
-                    <span id="dbCountBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-blue-400/30 text-[11px] font-semibold">0</span>
+                <!-- Database / Belakang Layar -->
+                <button onclick="toggleDrawer(true)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-900/40 hover:bg-slate-900/60 border border-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buka Panel Database, Log Edit & Sinkronisasi">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+                    <span class="hidden sm:inline">Database / Belakang Layar</span>
+                    <span id="dbCountBadge" class="px-1.5 py-0.2 rounded-full bg-blue-400/30 text-[11px] font-semibold">0</span>
+                </button>
+
+                <!-- Badge Identitas Editor -->
+                <button onclick="openEditorNameModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-50 text-xs sm:text-sm font-medium transition" title="Klik untuk mengganti nama Editor / Petugas">
+                    <svg class="w-4 h-4 text-amber-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    <span class="max-w-[110px] truncate">Editor: <strong id="editorNameDisplay">Tamu</strong></span>
                 </button>
             </div>
         </div>
 
-        <!-- Baris 2: Ribbon Formatting Teks (Gaya MS Word) -->
+        <!-- Baris 2: Ribbon Formatting Teks -->
         <div class="bg-[#f3f4f6] px-3 sm:px-5 py-1.5 flex flex-wrap items-center gap-1 sm:gap-1.5 text-gray-700 border-t border-gray-200">
             <!-- Undo / Redo -->
             <div class="flex items-center gap-0.5 pr-2 border-r border-gray-300">
@@ -195,7 +223,6 @@
 
             <!-- Ukuran Font -->
             <div class="flex items-center gap-1 pr-2 border-r border-gray-300">
-                <label for="fontSizeSelect" class="sr-only">Ukuran Font</label>
                 <select id="fontSizeSelect" onchange="changeFontSize(this.value)" class="text-xs bg-white border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500" title="Ukuran Huruf">
                     <option value="2">10 pt (Kecil)</option>
                     <option value="3" selected>12 pt (Standar)</option>
@@ -238,27 +265,32 @@
                 </button>
             </div>
 
-            <!-- Petunjuk singkat -->
+            <!-- Info Terakhir Diedit (Ringkas di sebelah kanan toolbar, tersembunyi saat cetak) -->
             <div class="ml-auto hidden lg:flex items-center gap-1.5 text-xs text-gray-500">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>Klik langsung pada kertas A4 di bawah untuk mengedit teks</span>
+                <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span id="lastEditedTopInfo">Belum ada riwayat edit</span>
             </div>
         </div>
     </header>
 
     <!-- ==================== AREA KERJA KERTAS A4 ==================== -->
-    <main class="workspace-scroll flex-1 py-6 sm:py-10 px-4">
+    <main class="workspace-scroll flex-1 py-6 sm:py-8 px-4">
+        <!-- Kertas A4 Editable -->
         <div id="a4Editor" class="a4-sheet rounded-sm" contenteditable="true" spellcheck="false" aria-label="Area Editor Dokumen A4">
-            <!-- Konten template akan dimuat secara otomatis oleh JavaScript -->
+            <!-- Template dimuat oleh JS -->
+        </div>
+
+        <!-- Info Terakhir Diedit di Bawah Kertas (Tersembunyi saat Cetak) -->
+        <div class="no-print max-w-[210mm] mx-auto mt-3 flex flex-wrap items-center justify-between text-xs text-gray-500 px-1 gap-2">
+            <span id="lastEditedBottomInfo">Terakhir diedit oleh —</span>
+            <button onclick="toggleDrawer(true, 'logs')" class="text-blue-600 hover:underline font-medium">Lihat Riwayat Log Edit →</button>
         </div>
     </main>
 
-    <!-- ==================== PANEL BELAKANG LAYAR (SIDE DRAWER DATABASE) ==================== -->
-    <!-- Overlay Gelap -->
+    <!-- ==================== PANEL BELAKANG LAYAR (SIDE DRAWER 3 TAB) ==================== -->
     <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="no-print fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
 
-    <!-- Side Drawer -->
-    <aside id="dbDrawer" class="no-print fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+    <aside id="dbDrawer" class="no-print fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
         <!-- Header Drawer -->
         <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
             <div>
@@ -266,90 +298,150 @@
                     <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
                     Database / Belakang Layar
                 </h2>
-                <p class="text-xs text-slate-400 mt-0.5">Manajemen arsip <code class="text-blue-300">database_ba_pleno.json</code></p>
+                <p class="text-xs text-slate-400 mt-0.5">Arsip JSON, Log Aktivitas Editor & Sinkronisasi Drive</p>
             </div>
             <button onclick="toggleDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition" title="Tutup Panel">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
-        <!-- Isi Drawer (Scrollable) -->
-        <div class="flex-1 overflow-y-auto p-5 space-y-6">
+        <!-- Navigasi 3 Tab -->
+        <div class="grid grid-cols-3 bg-slate-100 border-b border-slate-200 text-xs font-semibold">
+            <button id="tabBtn-archives" onclick="switchDrawerTab('archives')" class="py-3 px-2 border-b-2 border-blue-600 text-blue-700 bg-white transition">
+                Arsip Dokumen
+            </button>
+            <button id="tabBtn-logs" onclick="switchDrawerTab('logs')" class="py-3 px-2 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition">
+                Log Edit <span id="logCountBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span>
+            </button>
+            <button id="tabBtn-sync" onclick="switchDrawerTab('sync')" class="py-3 px-2 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition">
+                Sinkronisasi GAS
+            </button>
+        </div>
+
+        <!-- Konten Tab (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-5">
             
-            <!-- Bagian 1: Import & Export JSON -->
-            <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Cadangkan & Pulihkan JSON</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition shadow-sm">
-                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                        <span>Import JSON</span>
-                        <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importDatabaseJSON(event)">
-                    </label>
-                    <button onclick="exportDatabaseJSON()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition shadow-sm">
-                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        <span>Export JSON</span>
+            <!-- TAB 1: ARSIP DOKUMEN -->
+            <div id="tabPanel-archives" class="space-y-5">
+                <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Cadangkan & Pulihkan (database_ba_pleno.json)</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition shadow-sm">
+                            <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                            <span>Import JSON</span>
+                            <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importDatabaseJSON(event)">
+                        </label>
+                        <button onclick="exportDatabaseJSON()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition shadow-sm">
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Export JSON</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daftar Arsip Berita Acara</h3>
+                        <span id="archiveTotalLabel" class="text-xs text-slate-500">0 dokumen</span>
+                    </div>
+
+                    <div class="relative mb-3">
+                        <input id="searchArchiveInput" type="text" oninput="renderArchiveList()" placeholder="Cari judul, nomor surat, atau editor..."
+                            class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </div>
+
+                    <div id="archiveListContainer" class="space-y-2.5"></div>
+                </section>
+            </div>
+
+            <!-- TAB 2: LOG EDIT (RIWAYAT AKTIVITAS) -->
+            <div id="tabPanel-logs" class="hidden space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Riwayat Siapa yang Edit</h3>
+                    <button onclick="confirmClearLogs()" class="px-2.5 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition">
+                        Bersihkan Log
                     </button>
                 </div>
-            </section>
 
-            <!-- Bagian 2: Daftar Arsip Dokumen -->
-            <section>
-                <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daftar Arsip Berita Acara</h3>
-                    <span id="archiveTotalLabel" class="text-xs text-slate-500">0 dokumen</span>
-                </div>
-
-                <!-- Pencarian -->
-                <div class="relative mb-3">
-                    <input id="searchArchiveInput" type="text" oninput="renderArchiveList()" placeholder="Cari judul atau nomor surat..." 
-                        class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <div class="relative">
+                    <input id="searchLogInput" type="text" oninput="renderLogList()" placeholder="Filter nama editor, aksi, atau judul dokumen..."
+                        class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
 
-                <!-- Container Daftar Arsip -->
-                <div id="archiveListContainer" class="space-y-2.5">
-                    <!-- Item arsip dirender oleh JS -->
-                </div>
-            </section>
+                <div id="logListContainer" class="space-y-2"></div>
+            </div>
 
-            <!-- Bagian 3: Sinkronisasi Google Apps Script (Opsional) -->
-            <section class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-blue-800">Sinkronisasi Google Drive (GAS)</h3>
-                    <span id="gasStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700">
-                        <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-                        Lokal Saja
-                    </span>
+            <!-- TAB 3: SINKRONISASI GOOGLE DRIVE (GAS) -->
+            <div id="tabPanel-sync" class="hidden space-y-5">
+                <!-- Status Lingkungan google.script.run -->
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Mode Google Apps Script</span>
+                        <span id="gasRuntimeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700">
+                            Mendeteksi...
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        Jika file HTML ini dijalankan langsung sebagai Web App di Google Apps Script, sinkronisasi otomatis akan memanggil <code class="text-blue-700">google.script.run</code>. Jika dibuka secara lokal/eksternal, gunakan URL Web App di bawah ini.
+                    </p>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed">
-                    Opsional: Masukkan URL Web App Google Apps Script Anda untuk mengambil atau mengirim <code class="text-blue-700">database_ba_pleno.json</code> langsung ke Google Drive.
-                </p>
-                <div class="space-y-2">
-                    <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" 
+
+                <!-- Pengaturan URL Web App GAS -->
+                <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/60 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-blue-800">URL Web App GAS (Opsional)</h3>
+                        <span id="gasStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                            Lokal Saja
+                        </span>
+                    </div>
+                    <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
                         class="w-full px-3 py-2 text-xs bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="saveGasUrl()" class="flex-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="saveGasUrl()" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">
                             Simpan URL
                         </button>
-                        <button onclick="syncFromGas()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-300 hover:bg-blue-100 text-blue-700 text-xs font-medium transition" title="Ambil JSON dari Google Drive">
+                        <button onclick="syncFromGas(true)" class="px-3 py-2 rounded-lg bg-white border border-blue-300 hover:bg-blue-100 text-blue-700 text-xs font-medium transition">
                             Tarik (Pull)
                         </button>
-                        <button onclick="syncToGas()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-300 hover:bg-blue-100 text-blue-700 text-xs font-medium transition" title="Kirim JSON ke Google Drive">
+                        <button onclick="syncToGas(true)" class="px-3 py-2 rounded-lg bg-white border border-blue-300 hover:bg-blue-100 text-blue-700 text-xs font-medium transition">
                             Kirim (Push)
                         </button>
                     </div>
                 </div>
-            </section>
+            </div>
+
         </div>
 
         <!-- Footer Drawer -->
         <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
-            <span>Penyimpanan Lokal: Aktif</span>
+            <span>Auto-Save: Aktif (1,5 detik)</span>
             <button onclick="toggleDrawer(false)" class="text-blue-600 hover:underline font-medium">Kembali ke Editor</button>
         </div>
     </aside>
 
-    <!-- ==================== MODAL KONFIRMASI KUSTOM (PENGGANTI confirm()) ==================== -->
+    <!-- ==================== MODAL IDENTITAS EDITOR ==================== -->
+    <div id="editorNameModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+            <div>
+                <h3 class="text-base font-semibold text-slate-900">Identitas Editor / Petugas</h3>
+                <p class="text-xs text-slate-500 mt-1">Masukkan nama Anda agar setiap perubahan dan unggahan tercatat di riwayat log edit.</p>
+            </div>
+            <div>
+                <label for="editorNameInput" class="block text-xs font-medium text-slate-700 mb-1">Nama Lengkap / Panggilan</label>
+                <input id="editorNameInput" type="text" placeholder="Contoh: Budi Santoso (Sekretariat)"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    onkeydown="if(event.key === 'Enter') saveEditorName()">
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button id="cancelEditorNameBtn" onclick="closeEditorNameModal()" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Batal</button>
+                <button onclick="saveEditorName()" class="px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition">Simpan Nama</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI KUSTOM ==================== -->
     <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
         <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-5 space-y-4">
             <h3 id="confirmModalTitle" class="text-base font-semibold text-slate-900">Konfirmasi</h3>
@@ -361,37 +453,46 @@
         </div>
     </div>
 
-    <!-- ==================== NOTIFIKASI TOAST (PENGGANTI alert()) ==================== -->
+    <!-- ==================== NOTIFIKASI TOAST ==================== -->
     <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ==================== LOGIKA JAVASCRIPT ==================== -->
     <script>
-        // Kunci penyimpanan di localStorage
-        const STORAGE_KEY_DB = 'database_ba_pleno_v1';
+        // Kunci localStorage
+        const STORAGE_KEY_DB = 'database_ba_pleno_v2';
+        const STORAGE_KEY_LOGS = 'logs_ba_pleno_v2';
+        const STORAGE_KEY_EDITOR = 'editor_name_ba_pleno';
         const STORAGE_KEY_GAS = 'gas_webapp_url_ba_pleno';
 
-        // State aplikasi
+        // State Aplikasi
         let database = [];
+        let editLogs = [];
         let activeDocId = null;
-        let isDirty = false;
+        let currentEditorName = '';
+        let autoSaveTimer = null;
         let pendingConfirmCallback = null;
 
         /**
-         * Menghasilkan template HTML standar Berita Acara / Notula Rapat Pleno (Bahasa Indonesia)
+         * Cek apakah berjalan di dalam Google Apps Script Web App (google.script.run)
+         */
+        function isGasRuntimeAvailable() {
+            return typeof google !== 'undefined' && google.script && google.script.run;
+        }
+
+        /**
+         * Template Default Berita Acara Rapat Pleno (Bahasa Indonesia)
          */
         function getDefaultTemplateHTML() {
             const today = new Date();
-            const optionsDate = { day: 'numeric', month: 'long', year: 'numeric' };
-            const formattedDate = today.toLocaleDateString('id-ID', optionsDate);
+            const formattedDate = today.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
             const dayName = today.toLocaleDateString('id-ID', { weekday: 'long' });
 
             return `
-                <!-- KOP SURAT -->
                 <table style="width: 100%; border-collapse: collapse; margin-bottom: 4px;">
                     <tr>
                         <td style="width: 78px; vertical-align: middle; text-align: center; padding-right: 12px;">
-                            <img src="https://placehold.co/72x72/1e3a8a/ffffff?text=LOGO" 
-                                 alt="Logo Instansi" 
+                            <img src="https://placehold.co/72x72/1e3a8a/ffffff?text=LOGO"
+                                 alt="Logo Instansi"
                                  onerror="this.src='https://placehold.co/72x72/cccccc/333333?text=LOGO'"
                                  style="width: 68px; height: 68px; object-fit: contain; border-radius: 6px;">
                         </td>
@@ -411,7 +512,6 @@
                 </table>
                 <div class="kop-divider"></div>
 
-                <!-- JUDUL & NOMOR SURAT -->
                 <div style="text-align: center; margin-bottom: 18px;">
                     <div style="font-size: 14pt; font-weight: bold; text-decoration: underline; letter-spacing: 0.5px;">
                         BERITA ACARA RAPAT PLENO
@@ -421,12 +521,10 @@
                     </div>
                 </div>
 
-                <!-- PARAGRAF PEMBUKA -->
                 <p style="text-align: justify; margin-bottom: 14px;">
                     Pada hari ini, <strong>${dayName}</strong> tanggal <strong>${formattedDate}</strong>, bertempat di <strong>Ruang Rapat Utama</strong>, telah diselenggarakan <strong>Rapat Pleno</strong> guna membahas dan menetapkan agenda sebagaimana tercantum di bawah ini.
                 </p>
 
-                <!-- TABEL INFORMASI RAPAT -->
                 <table class="info-table">
                     <tr>
                         <td style="width: 155px; font-weight: bold;">Hari / Tanggal</td>
@@ -460,7 +558,6 @@
                     </tr>
                 </table>
 
-                <!-- BAGIAN PEMBAHASAN -->
                 <div style="font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
                     A. POKOK-POKOK PEMBAHASAN RAPAT
                 </div>
@@ -470,7 +567,6 @@
                     <li>Tanggapan, masukan, dan diskusi mendalam dari seluruh peserta rapat terhadap poin-poin strategis yang diajukan.</li>
                 </ol>
 
-                <!-- BAGIAN KEPUTUSAN / KESIMPULAN -->
                 <div style="font-weight: bold; margin-top: 16px; margin-bottom: 6px;">
                     B. KEPUTUSAN / KESIMPULAN RAPAT
                 </div>
@@ -483,12 +579,10 @@
                     <li>Hal-hal teknis lainnya yang belum diatur dalam Berita Acara ini akan dikoordinasikan lebih lanjut oleh Sekretariat.</li>
                 </ol>
 
-                <!-- PENUTUP -->
                 <p style="text-align: justify; margin-top: 16px; margin-bottom: 24px;">
                     Demikian Berita Acara Rapat Pleno ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.
                 </p>
 
-                <!-- BLOK TANDA TANGAN -->
                 <table style="width: 100%; border-collapse: collapse; margin-top: 20px; page-break-inside: avoid;">
                     <tr>
                         <td style="width: 50%; text-align: center; vertical-align: top; padding: 0 10px;">
@@ -512,95 +606,256 @@
 
         // ==================== INISIALISASI APLIKASI ====================
         window.addEventListener('DOMContentLoaded', () => {
-            loadDatabaseFromStorage();
-            loadGasUrlFromStorage();
+            loadLocalData();
+            initEditorIdentity();
+            initGasEnvironment();
 
-            const editor = document.getElementById('a4Editor');
-            const titleInput = document.getElementById('docTitleInput');
-
-            // Jika sudah ada arsip di database, muat dokumen terakhir; jika tidak, muat template baru
+            // Muat dokumen terakhir atau buat baru
             if (database.length > 0) {
                 loadDocumentToEditor(database[0].id, false);
             } else {
                 createNewDocument(false);
             }
 
-            // Pantau perubahan teks di editor & judul
-            editor.addEventListener('input', markAsDirty);
-            titleInput.addEventListener('input', markAsDirty);
+            // Event Listener untuk Auto-Save (Debounce 1,5 detik)
+            const editor = document.getElementById('a4Editor');
+            const titleInput = document.getElementById('docTitleInput');
 
-            // Shortcut Ctrl+S untuk menyimpan
+            editor.addEventListener('input', triggerAutoSave);
+            titleInput.addEventListener('input', triggerAutoSave);
+
+            // Shortcut Ctrl+S
             document.addEventListener('keydown', (e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
                     e.preventDefault();
-                    saveCurrentDocument();
+                    clearTimeout(autoSaveTimer);
+                    saveCurrentDocument('Simpan Manual', true);
                 }
             });
         });
 
-        // ==================== FUNGSI FORMATTING TOOLBAR ====================
+        // ==================== IDENTITAS EDITOR ====================
+        function initEditorIdentity() {
+            currentEditorName = localStorage.getItem(STORAGE_KEY_EDITOR) || '';
+            if (!currentEditorName) {
+                document.getElementById('editorNameDisplay').textContent = 'Belum disetel';
+                openEditorNameModal(true);
+            } else {
+                document.getElementById('editorNameDisplay').textContent = currentEditorName;
+            }
+        }
+
+        function openEditorNameModal(isFirstTime = false) {
+            const modal = document.getElementById('editorNameModal');
+            const input = document.getElementById('editorNameInput');
+            const cancelBtn = document.getElementById('cancelEditorNameBtn');
+
+            input.value = currentEditorName;
+            cancelBtn.style.display = isFirstTime && !currentEditorName ? 'none' : 'inline-flex';
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeEditorNameModal() {
+            const modal = document.getElementById('editorNameModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEditorName() {
+            const input = document.getElementById('editorNameInput');
+            const name = input.value.trim();
+            if (!name) {
+                showToast('Mohon masukkan nama editor terlebih dahulu.', 'error');
+                input.focus();
+                return;
+            }
+            currentEditorName = name;
+            localStorage.setItem(STORAGE_KEY_EDITOR, currentEditorName);
+            document.getElementById('editorNameDisplay').textContent = currentEditorName;
+            closeEditorNameModal();
+            showToast(`Identitas editor aktif: ${currentEditorName}`, 'success');
+        }
+
+        // ==================== AUTO-SAVE OTOMATIS (DEBOUNCE 1,5 DETIK) ====================
+        function triggerAutoSave() {
+            setAutoSaveUI('typing');
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                setAutoSaveUI('saving');
+                saveCurrentDocument('Edit Otomatis', false);
+            }, 1500);
+        }
+
+        function setAutoSaveUI(state) {
+            const dot = document.getElementById('autoSaveDot');
+            const text = document.getElementById('autoSaveText');
+            const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            if (state === 'typing') {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse';
+                text.textContent = 'Mengetik...';
+            } else if (state === 'saving') {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-sky-300 animate-ping';
+                text.textContent = 'Menyimpan...';
+            } else if (state === 'saved') {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+                text.textContent = `Tersimpan otomatis • ${nowTime}`;
+            } else {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+                text.textContent = 'Siap';
+            }
+        }
+
+        // ==================== UPLOAD FILE WORD (.DOCX) VIA MAMMOTH.JS ====================
+        function handleDocxUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.docx')) {
+                showToast('Hanya file Microsoft Word format .docx yang didukung.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            if (typeof mammoth === 'undefined') {
+                showToast('Library Mammoth.js gagal dimuat. Periksa koneksi internet Anda.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            setAutoSaveUI('saving');
+            const reader = new FileReader();
+            reader.onload = function(loadEvent) {
+                const arrayBuffer = loadEvent.target.result;
+                mammoth.convertToHtml({ arrayBuffer: arrayBuffer })
+                    .then(function(result) {
+                        // Bersihkan nama file menjadi judul dokumen
+                        const cleanTitle = file.name.replace(/\.docx$/i, '').trim() || 'Dokumen Word Diunggah';
+
+                        // Bungkus tabel hasil konversi agar memiliki garis tepi rapi
+                        const tempDiv = document.createElement('div');
+                        tempDiv.innerHTML = result.value;
+                        tempDiv.querySelectorAll('table').forEach(tbl => {
+                            if (!tbl.classList.contains('info-table')) {
+                                tbl.classList.add('docx-table');
+                            }
+                        });
+
+                        // Buat entri dokumen baru di editor A4
+                        activeDocId = null;
+                        document.getElementById('docTitleInput').value = cleanTitle;
+                        document.getElementById('a4Editor').innerHTML = tempDiv.innerHTML || '<p></p>';
+
+                        // Simpan otomatis & catat di log
+                        saveCurrentDocument('Upload Word (.docx)', false);
+                        showToast(`File "${file.name}" berhasil dimuat ke kertas A4!`, 'success');
+                    })
+                    .catch(function(err) {
+                        console.error(err);
+                        showToast('Gagal membaca file .docx: ' + err.message, 'error');
+                        setAutoSaveUI('ready');
+                    })
+                    .finally(() => {
+                        event.target.value = '';
+                    });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ==================== FORMATTING TOOLBAR ====================
         function execCmd(command, value = null) {
             document.execCommand(command, false, value);
             document.getElementById('a4Editor').focus();
-            markAsDirty();
+            triggerAutoSave();
         }
 
         function changeFontSize(sizeVal) {
             execCmd('fontSize', sizeVal);
         }
 
-        // ==================== MANAJEMEN DOKUMEN & DATABASE ====================
-        function loadDatabaseFromStorage() {
+        // ==================== MANAJEMEN DATABASE & LOG AKTIVITAS ====================
+        function loadLocalData() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY_DB);
-                database = raw ? JSON.parse(raw) : [];
+                const rawDb = localStorage.getItem(STORAGE_KEY_DB);
+                database = rawDb ? JSON.parse(rawDb) : [];
                 if (!Array.isArray(database)) database = [];
+
+                const rawLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+                editLogs = rawLogs ? JSON.parse(rawLogs) : [];
+                if (!Array.isArray(editLogs)) editLogs = [];
             } catch (err) {
                 console.error('Gagal membaca localStorage:', err);
                 database = [];
+                editLogs = [];
             }
-            updateDbCounters();
+            updateCounters();
             renderArchiveList();
+            renderLogList();
         }
 
-        function persistDatabaseToStorage() {
+        function persistLocalData() {
             try {
                 localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(database));
-                updateDbCounters();
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(editLogs));
+                updateCounters();
                 renderArchiveList();
+                renderLogList();
             } catch (err) {
-                showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+                showToast('Gagal menyimpan ke localStorage browser.', 'error');
             }
         }
 
-        function updateDbCounters() {
+        function updateCounters() {
             document.getElementById('dbCountBadge').textContent = database.length;
             document.getElementById('archiveTotalLabel').textContent = `${database.length} dokumen`;
+            document.getElementById('logCountBadge').textContent = editLogs.length;
         }
 
-        function markAsDirty() {
-            isDirty = true;
-            const badge = document.getElementById('saveStatusBadge');
-            badge.textContent = 'Belum disimpan';
-            badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-400/25 text-amber-100';
+        function addEditLog(action, docTitle) {
+            const editor = currentEditorName || 'Tamu';
+            const nowIso = new Date().toISOString();
+            editLogs.unshift({
+                id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                timestamp: nowIso,
+                editor: editor,
+                action: action,
+                docTitle: docTitle
+            });
+            // Batasi maksimal 200 log terbaru agar penyimpanan tetap ringan
+            if (editLogs.length > 200) {
+                editLogs = editLogs.slice(0, 200);
+            }
         }
 
-        function markAsSaved() {
-            isDirty = false;
-            const badge = document.getElementById('saveStatusBadge');
-            badge.textContent = 'Tersimpan';
-            badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-400/25 text-emerald-100';
+        function updateLastEditedInfo(editorName, isoDate) {
+            const topEl = document.getElementById('lastEditedTopInfo');
+            const bottomEl = document.getElementById('lastEditedBottomInfo');
+            if (!isoDate) {
+                topEl.textContent = 'Belum ada riwayat edit';
+                bottomEl.textContent = 'Terakhir diedit oleh —';
+                return;
+            }
+            const formatted = new Date(isoDate).toLocaleString('id-ID', {
+                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            const label = `Terakhir diedit oleh ${editorName || 'Tamu'} pada ${formatted}`;
+            topEl.textContent = label;
+            bottomEl.textContent = label;
         }
 
         /**
-         * Menyimpan dokumen aktif ke array database JSON di localStorage
+         * Menyimpan dokumen aktif ke database lokal, mencatat log, dan menyinkronkan ke GAS
          */
-        function saveCurrentDocument() {
+        function saveCurrentDocument(actionLabel = 'Edit Otomatis', showNotify = false) {
             const title = document.getElementById('docTitleInput').value.trim() || 'Berita Acara Tanpa Judul';
             const contentHtml = document.getElementById('a4Editor').innerHTML;
             const nowIso = new Date().toISOString();
+            const editor = currentEditorName || 'Tamu';
 
-            // Ekstrak potongan teks nomor surat (jika ada) untuk pratinjau di daftar arsip
+            // Ekstrak nomor surat untuk pratinjau
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = contentHtml;
             const plainText = tempDiv.textContent || '';
@@ -615,44 +870,52 @@
                         title,
                         nomorSurat,
                         contentHtml,
+                        lastEditedBy: editor,
                         updatedAt: nowIso
                     };
-                    // Pindahkan ke paling atas agar terbaru selalu di atas
                     const [updatedItem] = database.splice(idx, 1);
                     database.unshift(updatedItem);
                 } else {
                     activeDocId = 'BA-' + Date.now();
-                    database.unshift({ id: activeDocId, title, nomorSurat, contentHtml, createdAt: nowIso, updatedAt: nowIso });
+                    database.unshift({ id: activeDocId, title, nomorSurat, contentHtml, lastEditedBy: editor, createdAt: nowIso, updatedAt: nowIso });
                 }
             } else {
                 activeDocId = 'BA-' + Date.now();
-                database.unshift({ id: activeDocId, title, nomorSurat, contentHtml, createdAt: nowIso, updatedAt: nowIso });
+                database.unshift({ id: activeDocId, title, nomorSurat, contentHtml, lastEditedBy: editor, createdAt: nowIso, updatedAt: nowIso });
             }
 
-            persistDatabaseToStorage();
-            markAsSaved();
-            showToast(`"${title}" berhasil disimpan ke Database.`, 'success');
+            addEditLog(actionLabel, title);
+            persistLocalData();
+            updateLastEditedInfo(editor, nowIso);
+            setAutoSaveUI('saved');
+
+            // Auto-sync diam-diam ke Google Apps Script jika tersedia/terkonfigurasi
+            syncToGas(false);
+
+            if (showNotify) {
+                showToast(`"${title}" berhasil disimpan.`, 'success');
+            }
         }
 
         function confirmNewDocument() {
-            if (isDirty) {
-                openConfirmModal(
-                    'Buat Dokumen Baru?',
-                    'Perubahan pada dokumen saat ini belum disimpan ke database. Tetap reset ke template kosong?',
-                    () => createNewDocument(true)
-                );
-            } else {
-                createNewDocument(true);
-            }
+            openConfirmModal(
+                'Buat Dokumen Baru?',
+                'Dokumen saat ini sudah tersimpan otomatis. Lanjutkan membuat Berita Acara baru dari template standar?',
+                () => createNewDocument(true)
+            );
         }
 
-        function createNewDocument(notify = true) {
+        function createNewDocument(logAction = true) {
             activeDocId = null;
-            document.getElementById('docTitleInput').value = 'Berita Acara Rapat Pleno Baru';
+            const defaultTitle = 'Berita Acara Rapat Pleno Baru';
+            document.getElementById('docTitleInput').value = defaultTitle;
             document.getElementById('a4Editor').innerHTML = getDefaultTemplateHTML();
-            markAsDirty();
-            if (notify) {
-                showToast('Template Berita Acara baru telah dimuat.', 'info');
+            if (logAction) {
+                saveCurrentDocument('Buat Baru', false);
+                showToast('Template Berita Acara baru telah dibuat.', 'info');
+            } else {
+                updateLastEditedInfo('', null);
+                setAutoSaveUI('ready');
             }
         }
 
@@ -660,15 +923,17 @@
             const doc = database.find(item => item.id === id);
             if (!doc) return;
 
+            clearTimeout(autoSaveTimer);
             activeDocId = doc.id;
             document.getElementById('docTitleInput').value = doc.title;
             document.getElementById('a4Editor').innerHTML = doc.contentHtml;
-            markAsSaved();
+            updateLastEditedInfo(doc.lastEditedBy, doc.updatedAt);
+            setAutoSaveUI('ready');
             renderArchiveList();
 
             if (closeAfter) {
                 toggleDrawer(false);
-                showToast(`Memuat "${doc.title}" ke editor.`, 'info');
+                showToast(`Membuka "${doc.title}".`, 'info');
             }
         }
 
@@ -677,15 +942,19 @@
             if (!doc) return;
 
             const nowIso = new Date().toISOString();
+            const editor = currentEditorName || 'Tamu';
             const copy = {
                 ...doc,
                 id: 'BA-' + Date.now(),
                 title: `${doc.title} (Salinan)`,
+                lastEditedBy: editor,
                 createdAt: nowIso,
                 updatedAt: nowIso
             };
             database.unshift(copy);
-            persistDatabaseToStorage();
+            addEditLog('Duplikat Dokumen', copy.title);
+            persistLocalData();
+            syncToGas(false);
             showToast('Dokumen berhasil diduplikat.', 'success');
         }
 
@@ -695,34 +964,49 @@
 
             openConfirmModal(
                 'Hapus Arsip?',
-                `Apakah Anda yakin ingin menghapus "${doc.title}" dari database? Tindakan ini tidak dapat dibatalkan.`,
+                `Yakin ingin menghapus "${doc.title}" dari database? Tindakan ini tidak dapat dibatalkan.`,
                 () => {
                     database = database.filter(item => item.id !== id);
                     if (activeDocId === id) {
                         activeDocId = null;
-                        markAsDirty();
                     }
-                    persistDatabaseToStorage();
+                    addEditLog('Hapus Dokumen', doc.title);
+                    persistLocalData();
+                    syncToGas(false);
                     showToast('Arsip berhasil dihapus.', 'info');
                 }
             );
         }
 
-        // ==================== RENDER DAFTAR ARSIP DI DRAWER ====================
+        function confirmClearLogs() {
+            if (editLogs.length === 0) return;
+            openConfirmModal(
+                'Bersihkan Semua Log Edit?',
+                'Seluruh riwayat aktivitas edit akan dihapus permanen dari browser ini.',
+                () => {
+                    editLogs = [];
+                    persistLocalData();
+                    showToast('Riwayat log edit telah dibersihkan.', 'info');
+                }
+            );
+        }
+
+        // ==================== RENDER DAFTAR ARSIP & LOG EDIT ====================
         function renderArchiveList() {
             const container = document.getElementById('archiveListContainer');
             const query = (document.getElementById('searchArchiveInput').value || '').toLowerCase().trim();
 
-            const filtered = database.filter(doc => {
-                return (doc.title || '').toLowerCase().includes(query) ||
-                       (doc.nomorSurat || '').toLowerCase().includes(query);
-            });
+            const filtered = database.filter(doc =>
+                (doc.title || '').toLowerCase().includes(query) ||
+                (doc.nomorSurat || '').toLowerCase().includes(query) ||
+                (doc.lastEditedBy || '').toLowerCase().includes(query)
+            );
 
             if (filtered.length === 0) {
                 container.innerHTML = `
                     <div class="text-center py-8 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50">
                         <p class="text-sm font-medium text-slate-600">Belum ada arsip ditemukan</p>
-                        <p class="text-xs text-slate-400 mt-1">Klik tombol "Simpan ke Database" di atas untuk menyimpan dokumen aktif.</p>
+                        <p class="text-xs text-slate-400 mt-1">Ketik di kertas A4 atau unggah file Word (.docx) untuk menyimpan otomatis.</p>
                     </div>
                 `;
                 return;
@@ -740,23 +1024,67 @@
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
                                     <h4 class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(doc.title)}</h4>
-                                    ${isActive ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-600 text-white rounded">Aktif</span>' : ''}
+                                    ${isActive ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-600 text-white rounded shrink-0">Aktif</span>' : ''}
                                 </div>
                                 <p class="text-xs text-slate-500 truncate mt-0.5">No: ${escapeHtml(doc.nomorSurat || '-')}</p>
-                                <p class="text-[11px] text-slate-400 mt-1">Diubah: ${dateLabel}</p>
+                                <p class="text-[11px] text-slate-400 mt-1">Oleh <strong>${escapeHtml(doc.lastEditedBy || 'Tamu')}</strong> • ${dateLabel}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100">
                             <button onclick="loadDocumentToEditor('${doc.id}', true)" class="flex-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">
-                                Muat ke Editor
+                                Buka di A4
                             </button>
-                            <button onclick="duplicateDocument('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition" title="Duplikat">
+                            <button onclick="duplicateDocument('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">
                                 Duplikat
                             </button>
-                            <button onclick="confirmDeleteDocument('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition" title="Hapus">
+                            <button onclick="confirmDeleteDocument('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition">
                                 Hapus
                             </button>
                         </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLogList() {
+            const container = document.getElementById('logListContainer');
+            const query = (document.getElementById('searchLogInput').value || '').toLowerCase().trim();
+
+            const filtered = editLogs.filter(log =>
+                (log.editor || '').toLowerCase().includes(query) ||
+                (log.action || '').toLowerCase().includes(query) ||
+                (log.docTitle || '').toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+                        <p class="text-sm font-medium text-slate-600">Belum ada log aktivitas</p>
+                        <p class="text-xs text-slate-400 mt-1">Setiap edit otomatis, simpan manual, atau upload Word akan tercatat di sini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(log => {
+                const timeStr = log.timestamp ? new Date(log.timestamp).toLocaleString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+                }) : '-';
+
+                let badgeColor = 'bg-slate-100 text-slate-700';
+                if (log.action.includes('Upload')) badgeColor = 'bg-indigo-100 text-indigo-700';
+                else if (log.action.includes('Otomatis')) badgeColor = 'bg-emerald-100 text-emerald-700';
+                else if (log.action.includes('Manual')) badgeColor = 'bg-blue-100 text-blue-700';
+                else if (log.action.includes('Hapus')) badgeColor = 'bg-red-100 text-red-700';
+
+                return `
+                    <div class="p-3 rounded-lg border border-slate-200 bg-white text-xs space-y-1 shadow-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-slate-800">${escapeHtml(log.editor)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeColor}">${escapeHtml(log.action)}</span>
+                        </div>
+                        <div class="text-slate-600 truncate">Dokumen: <span class="font-medium">${escapeHtml(log.docTitle)}</span></div>
+                        <div class="text-[11px] text-slate-400">${timeStr}</div>
                     </div>
                 `;
             }).join('');
@@ -767,9 +1095,6 @@
             window.print();
         }
 
-        /**
-         * Mengunduh isi kertas A4 sebagai file Microsoft Word (.doc)
-         */
         function exportToWord() {
             const title = (document.getElementById('docTitleInput').value.trim() || 'Berita_Acara_Pleno')
                 .replace(/[^a-zA-Z0-9_\-\s]/g, '')
@@ -777,38 +1102,19 @@
             const content = document.getElementById('a4Editor').innerHTML;
 
             const wordHtml = `
-                <html xmlns:o='urn:schemas-microsoft-com:office:office' 
-                      xmlns:w='urn:schemas-microsoft-com:office:word' 
+                <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                      xmlns:w='urn:schemas-microsoft-com:office:word'
                       xmlns='http://www.w3.org/TR/REC-html40'>
                 <head>
                     <meta charset="utf-8">
                     <title>${escapeHtml(title)}</title>
                     <style>
-                        @page {
-                            size: A4 portrait;
-                            margin: 2cm 2.2cm 2cm 2.2cm;
-                        }
-                        body {
-                            font-family: 'Times New Roman', Times, serif;
-                            font-size: 12pt;
-                            line-height: 1.5;
-                            color: #000000;
-                        }
-                        table.info-table {
-                            width: 100%;
-                            border-collapse: collapse;
-                            margin: 12px 0 18px 0;
-                        }
-                        table.info-table td {
-                            padding: 3px 5px;
-                            vertical-align: top;
-                        }
-                        .kop-divider {
-                            border-top: 3px solid #000000;
-                            border-bottom: 1px solid #000000;
-                            height: 4px;
-                            margin: 8px 0 16px 0;
-                        }
+                        @page { size: A4 portrait; margin: 2cm 2.2cm 2cm 2.2cm; }
+                        body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000000; }
+                        table { width: 100%; border-collapse: collapse; margin: 10px 0 14px 0; }
+                        table.info-table td { padding: 3px 5px; vertical-align: top; border: none; }
+                        table.docx-table td, table.docx-table th { border: 1px solid #000000; padding: 5px 8px; }
+                        .kop-divider { border-top: 3px solid #000000; border-bottom: 1px solid #000000; height: 4px; margin: 8px 0 16px 0; }
                     </style>
                 </head>
                 <body>${content}</body>
@@ -830,7 +1136,8 @@
 
         // ==================== IMPORT & EXPORT JSON ====================
         function exportDatabaseJSON() {
-            const dataStr = JSON.stringify(database, null, 2);
+            const payload = { documents: database, logs: editLogs };
+            const dataStr = JSON.stringify(payload, null, 2);
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
@@ -852,14 +1159,18 @@
             reader.onload = (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (!Array.isArray(parsed)) {
-                        throw new Error('Format JSON harus berupa array daftar dokumen.');
+                    if (Array.isArray(parsed)) {
+                        database = parsed;
+                    } else if (parsed && Array.isArray(parsed.documents)) {
+                        database = parsed.documents;
+                        if (Array.isArray(parsed.logs)) editLogs = parsed.logs;
+                    } else {
+                        throw new Error('Format JSON tidak dikenali.');
                     }
-                    database = parsed;
-                    persistDatabaseToStorage();
-                    showToast(`Berhasil mengimpor ${database.length} dokumen dari JSON.`, 'success');
+                    persistLocalData();
+                    showToast(`Berhasil mengimpor ${database.length} dokumen.`, 'success');
                 } catch (err) {
-                    showToast('Gagal membaca file JSON: ' + err.message, 'error');
+                    showToast('Gagal membaca JSON: ' + err.message, 'error');
                 } finally {
                     event.target.value = '';
                 }
@@ -867,8 +1178,17 @@
             reader.readAsText(file);
         }
 
-        // ==================== SINKRONISASI GOOGLE APPS SCRIPT (OPSIONAL) ====================
-        function loadGasUrlFromStorage() {
+        // ==================== SINKRONISASI GOOGLE APPS SCRIPT (GAS) ====================
+        function initGasEnvironment() {
+            const runtimeBadge = document.getElementById('gasRuntimeBadge');
+            if (isGasRuntimeAvailable()) {
+                runtimeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700';
+                runtimeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Terhubung (google.script.run)';
+            } else {
+                runtimeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700';
+                runtimeBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Browser Lokal';
+            }
+
             const savedUrl = localStorage.getItem(STORAGE_KEY_GAS) || '';
             document.getElementById('gasUrlInput').value = savedUrl;
             updateGasStatus(savedUrl ? 'ready' : 'local');
@@ -878,33 +1198,54 @@
             const url = document.getElementById('gasUrlInput').value.trim();
             localStorage.setItem(STORAGE_KEY_GAS, url);
             updateGasStatus(url ? 'ready' : 'local');
-            showToast(url ? 'URL Google Apps Script disimpan.' : 'URL GAS dikosongkan (mode lokal).', 'info');
+            showToast(url ? 'URL Google Apps Script disimpan.' : 'URL GAS dikosongkan.', 'info');
         }
 
         function updateGasStatus(state, customText = '') {
             const badge = document.getElementById('gasStatusBadge');
-            if (state === 'ready') {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-700';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>${customText || 'Siap Sinkron'}`;
-            } else if (state === 'syncing') {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${customText || 'Menyinkronkan...'}`;
-            } else if (state === 'connected') {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${customText || 'Tersinkron'}`;
-            } else if (state === 'error') {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-700';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>${customText || 'Gagal Koneksi'}`;
-            } else {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Lokal Saja`;
-            }
+            const map = {
+                ready: ['bg-blue-100 text-blue-700', 'bg-blue-600', customText || 'Siap Sinkron'],
+                syncing: ['bg-amber-100 text-amber-700', 'bg-amber-500 animate-pulse', customText || 'Menyinkronkan...'],
+                connected: ['bg-emerald-100 text-emerald-700', 'bg-emerald-500', customText || 'Tersinkron'],
+                error: ['bg-red-100 text-red-700', 'bg-red-500', customText || 'Gagal Koneksi'],
+                local: ['bg-slate-200 text-slate-700', 'bg-slate-500', 'Lokal Saja']
+            };
+            const [bgCls, dotCls, label] = map[state] || map.local;
+            badge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${bgCls}`;
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span>${label}`;
         }
 
-        async function syncFromGas() {
+        async function syncFromGas(manual = false) {
+            if (isGasRuntimeAvailable()) {
+                updateGasStatus('syncing', 'Mengambil...');
+                google.script.run
+                    .withSuccessHandler((res) => {
+                        try {
+                            const data = typeof res === 'string' ? JSON.parse(res) : res;
+                            if (Array.isArray(data)) database = data;
+                            else if (data && Array.isArray(data.documents)) {
+                                database = data.documents;
+                                if (Array.isArray(data.logs)) editLogs = data.logs;
+                            }
+                            persistLocalData();
+                            updateGasStatus('connected', 'Tersinkron');
+                            if (manual) showToast('Data berhasil ditarik dari Google Drive.', 'success');
+                        } catch (e) {
+                            updateGasStatus('error');
+                            if (manual) showToast('Format data Drive tidak valid.', 'error');
+                        }
+                    })
+                    .withFailureHandler((err) => {
+                        updateGasStatus('error');
+                        if (manual) showToast('Gagal menarik via GAS: ' + err.message, 'error');
+                    })
+                    .loadDatabase();
+                return;
+            }
+
             const url = document.getElementById('gasUrlInput').value.trim();
             if (!url) {
-                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'error');
+                if (manual) showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'error');
                 return;
             }
             updateGasStatus('syncing', 'Mengambil...');
@@ -912,21 +1253,41 @@
                 const res = await fetch(url);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                if (!Array.isArray(data)) throw new Error('Respon bukan array JSON.');
-                database = data;
-                persistDatabaseToStorage();
+                if (Array.isArray(data)) database = data;
+                else if (data && Array.isArray(data.documents)) {
+                    database = data.documents;
+                    if (Array.isArray(data.logs)) editLogs = data.logs;
+                }
+                persistLocalData();
                 updateGasStatus('connected', 'Tersinkron');
-                showToast(`Berhasil menarik ${database.length} arsip dari Google Drive.`, 'success');
+                if (manual) showToast('Data berhasil ditarik dari Google Drive.', 'success');
             } catch (err) {
                 updateGasStatus('error');
-                showToast('Gagal menarik data dari GAS: ' + err.message, 'error');
+                if (manual) showToast('Gagal menarik data: ' + err.message, 'error');
             }
         }
 
-        async function syncToGas() {
+        async function syncToGas(manual = false) {
+            const payload = { documents: database, logs: editLogs };
+
+            if (isGasRuntimeAvailable()) {
+                updateGasStatus('syncing', 'Mengirim...');
+                google.script.run
+                    .withSuccessHandler(() => {
+                        updateGasStatus('connected', 'Tersinkron');
+                        if (manual) showToast('Database & Log berhasil dikirim ke Google Drive.', 'success');
+                    })
+                    .withFailureHandler((err) => {
+                        updateGasStatus('error');
+                        if (manual) showToast('Gagal mengirim via GAS: ' + err.message, 'error');
+                    })
+                    .saveDatabase(JSON.stringify(payload));
+                return;
+            }
+
             const url = document.getElementById('gasUrlInput').value.trim();
             if (!url) {
-                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'error');
+                if (manual) showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'error');
                 return;
             }
             updateGasStatus('syncing', 'Mengirim...');
@@ -934,29 +1295,46 @@
                 const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(database)
+                    body: JSON.stringify(payload)
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 updateGasStatus('connected', 'Tersinkron');
-                showToast('Database berhasil dikirim ke Google Drive.', 'success');
+                if (manual) showToast('Database & Log berhasil dikirim ke Google Drive.', 'success');
             } catch (err) {
                 updateGasStatus('error');
-                showToast('Gagal mengirim data ke GAS: ' + err.message, 'error');
+                if (manual) showToast('Gagal mengirim data: ' + err.message, 'error');
             }
         }
 
-        // ==================== KONTROL DRAWER, MODAL, & TOAST ====================
-        function toggleDrawer(open) {
+        // ==================== KONTROL DRAWER, TAB, MODAL & TOAST ====================
+        function toggleDrawer(open, defaultTab = 'archives') {
             const drawer = document.getElementById('dbDrawer');
             const backdrop = document.getElementById('drawerBackdrop');
             if (open) {
+                switchDrawerTab(defaultTab);
                 backdrop.classList.remove('hidden');
                 drawer.classList.remove('translate-x-full');
-                renderArchiveList();
             } else {
                 drawer.classList.add('translate-x-full');
                 backdrop.classList.add('hidden');
             }
+        }
+
+        function switchDrawerTab(tabName) {
+            const tabs = ['archives', 'logs', 'sync'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tabBtn-${t}`);
+                const panel = document.getElementById(`tabPanel-${t}`);
+                if (t === tabName) {
+                    btn.className = 'py-3 px-2 border-b-2 border-blue-600 text-blue-700 bg-white transition';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'py-3 px-2 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition';
+                    panel.classList.add('hidden');
+                }
+            });
+            if (tabName === 'archives') renderArchiveList();
+            if (tabName === 'logs') renderLogList();
         }
 
         function openConfirmModal(title, message, onConfirm) {
@@ -968,9 +1346,7 @@
             modal.classList.add('flex');
 
             document.getElementById('confirmModalActionBtn').onclick = () => {
-                if (typeof pendingConfirmCallback === 'function') {
-                    pendingConfirmCallback();
-                }
+                if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback();
                 closeConfirmModal();
             };
         }
