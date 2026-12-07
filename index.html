@@ -1,688 +1,1014 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>E-BA Pleno — KPU Kab. Labuhanbatu Utara</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor Berita Acara Rapat Pleno — Gaya MS Word</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter untuk UI & Tinos (mirip Times New Roman) untuk Dokumen -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Pengaturan Font UI */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+
+        /* Pengaturan Kertas A4 (210mm x 297mm) */
+        .a4-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm 22mm;
+            margin: 0 auto;
+            background: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            font-family: 'Tinos', 'Times New Roman', Times, serif;
+            font-size: 12pt;
+            line-height: 1.5;
+            color: #000000;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        /* Responsif untuk layar kecil agar kertas bisa digulir dengan nyaman */
+        @media (max-width: 850px) {
+            .workspace-scroll {
+                overflow-x: auto;
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+        }
+
+        /* Styling elemen di dalam editor dokumen */
+        .a4-sheet h1, .a4-sheet h2, .a4-sheet h3 {
+            font-weight: 700;
+        }
+
+        .a4-sheet table.info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0 18px 0;
+        }
+
+        .a4-sheet table.info-table td {
+            padding: 4px 6px;
+            vertical-align: top;
+        }
+
+        .a4-sheet ul {
+            list-style-type: disc;
+            padding-left: 24px;
+            margin: 8px 0;
+        }
+
+        .a4-sheet ol {
+            list-style-type: decimal;
+            padding-left: 24px;
+            margin: 8px 0;
+        }
+
+        .a4-sheet li {
+            margin-bottom: 4px;
+        }
+
+        /* Garis bawah ganda untuk Kop Surat */
+        .kop-divider {
+            border-top: 3px solid #000000;
+            border-bottom: 1px solid #000000;
+            height: 5px;
+            margin-top: 10px;
+            margin-bottom: 18px;
+        }
+
+        /* Indikator visual halus saat menyorot teks di editor */
+        .a4-sheet:focus {
+            box-shadow: 0 12px 30px -5px rgba(37, 99, 235, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Styling Print / Cetak PDF Presisi A4 */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+
+            html, body {
+                width: 210mm;
+                height: 297mm;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .workspace-scroll {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+
+            .a4-sheet {
+                width: 210mm !important;
+                min-height: 297mm !important;
+                margin: 0 !important;
+                padding: 20mm 22mm !important;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+            }
+        }
+    </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-24 md:pb-12">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Navbar -->
-  <header class="sticky top-0 z-30 glass border-b border-slate-200/80">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-700 to-red-900 flex items-center justify-center text-white shadow-md shadow-red-900/20">
-          <i data-lucide="file-text" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">E-BA Pleno</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500">KPU Kab. Labuhanbatu Utara</p>
-        </div>
-      </div>
+    <!-- ==================== TOOLBAR ATAS GAYA MS WORD ==================== -->
+    <header class="no-print sticky top-0 z-30 bg-white border-b border-gray-300 shadow-sm">
+        <!-- Baris 1: Judul Aplikasi, Nama Dokumen Aktif, & Aksi Utama -->
+        <div class="bg-[#185abd] text-white px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded bg-white/15 flex items-center justify-center shrink-0 font-bold text-sm tracking-tight">
+                    BA
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <input id="docTitleInput" type="text" value="Berita Acara Rapat Pleno" 
+                            class="bg-transparent border-b border-transparent hover:border-white/50 focus:border-white focus:outline-none text-sm sm:text-base font-semibold text-white placeholder-blue-200 truncate w-48 sm:w-72"
+                            title="Klik untuk mengubah nama arsip dokumen">
+                        <span id="saveStatusBadge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white/20 text-blue-50">
+                            Belum disimpan
+                        </span>
+                    </div>
+                </div>
+            </div>
 
-      <div class="flex items-center gap-2">
-        <button onclick="openArchiveModal()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition">
-          <i data-lucide="folder-open" class="w-4 h-4 text-red-700"></i>
-          <span>Arsip</span>
-          <span id="archiveCount" class="ml-0.5 px-1.5 py-0.5 text-[10px] bg-red-50 text-red-700 rounded-full font-bold">0</span>
-        </button>
-        <button onclick="createNewRecord()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Buat Baru</span>
-        </button>
-      </div>
+            <!-- Tombol Aksi Utama -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button onclick="saveCurrentDocument()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition shadow-sm" title="Simpan perubahan ke Database">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                    <span>Simpan ke Database</span>
+                </button>
+
+                <button onclick="confirmNewDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buat dokumen baru dari template standar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    <span class="hidden md:inline">Dokumen Baru</span>
+                </button>
+
+                <button onclick="printDocument()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Cetak atau Simpan sebagai PDF">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span class="hidden sm:inline">Cetak / PDF</span>
+                </button>
+
+                <button onclick="exportToWord()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition" title="Unduh sebagai file Microsoft Word (.doc)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <span class="hidden sm:inline">Export .doc</span>
+                </button>
+
+                <button onclick="toggleDrawer(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900/40 hover:bg-slate-900/60 border border-white/25 text-white text-xs sm:text-sm font-medium transition" title="Buka Panel Database / Belakang Layar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+                    <span>Database / Belakang Layar</span>
+                    <span id="dbCountBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full bg-blue-400/30 text-[11px] font-semibold">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Baris 2: Ribbon Formatting Teks (Gaya MS Word) -->
+        <div class="bg-[#f3f4f6] px-3 sm:px-5 py-1.5 flex flex-wrap items-center gap-1 sm:gap-1.5 text-gray-700 border-t border-gray-200">
+            <!-- Undo / Redo -->
+            <div class="flex items-center gap-0.5 pr-2 border-r border-gray-300">
+                <button onmousedown="event.preventDefault()" onclick="execCmd('undo')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Urungkan (Ctrl+Z)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                </button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('redo')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Ulangi (Ctrl+Y)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/></svg>
+                </button>
+            </div>
+
+            <!-- Ukuran Font -->
+            <div class="flex items-center gap-1 pr-2 border-r border-gray-300">
+                <label for="fontSizeSelect" class="sr-only">Ukuran Font</label>
+                <select id="fontSizeSelect" onchange="changeFontSize(this.value)" class="text-xs bg-white border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500" title="Ukuran Huruf">
+                    <option value="2">10 pt (Kecil)</option>
+                    <option value="3" selected>12 pt (Standar)</option>
+                    <option value="4">14 pt (Sedang)</option>
+                    <option value="5">18 pt (Judul)</option>
+                    <option value="6">24 pt (Besar)</option>
+                </select>
+            </div>
+
+            <!-- Bold, Italic, Underline -->
+            <div class="flex items-center gap-0.5 pr-2 border-r border-gray-300">
+                <button onmousedown="event.preventDefault()" onclick="execCmd('bold')" class="w-7 h-7 rounded hover:bg-gray-200 font-bold text-sm flex items-center justify-center transition" title="Tebal (Ctrl+B)">B</button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('italic')" class="w-7 h-7 rounded hover:bg-gray-200 italic font-serif text-sm flex items-center justify-center transition" title="Miring (Ctrl+I)">I</button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('underline')" class="w-7 h-7 rounded hover:bg-gray-200 underline text-sm flex items-center justify-center transition" title="Garis Bawah (Ctrl+U)">U</button>
+            </div>
+
+            <!-- Perataan Paragraf -->
+            <div class="flex items-center gap-0.5 pr-2 border-r border-gray-300">
+                <button onmousedown="event.preventDefault()" onclick="execCmd('justifyLeft')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Rata Kiri">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14"/></svg>
+                </button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('justifyCenter')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Rata Tengah">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M5 18h14"/></svg>
+                </button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('justifyRight')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Rata Kanan">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M10 12h10M6 18h14"/></svg>
+                </button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('justifyFull')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Rata Kiri-Kanan (Justify)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+
+            <!-- Daftar (Bullet & Numbered List) -->
+            <div class="flex items-center gap-0.5 pr-2 border-r border-gray-300">
+                <button onmousedown="event.preventDefault()" onclick="execCmd('insertUnorderedList')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Daftar Poin (Bullet List)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                </button>
+                <button onmousedown="event.preventDefault()" onclick="execCmd('insertOrderedList')" class="p-1.5 rounded hover:bg-gray-200 transition" title="Daftar Bernomor (Numbered List)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6h11M10 12h11M10 18h11M4 6h1v4m-1 0h2m-2 5h2l-2 3h2"/></svg>
+                </button>
+            </div>
+
+            <!-- Petunjuk singkat -->
+            <div class="ml-auto hidden lg:flex items-center gap-1.5 text-xs text-gray-500">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Klik langsung pada kertas A4 di bawah untuk mengedit teks</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== AREA KERJA KERTAS A4 ==================== -->
+    <main class="workspace-scroll flex-1 py-6 sm:py-10 px-4">
+        <div id="a4Editor" class="a4-sheet rounded-sm" contenteditable="true" spellcheck="false" aria-label="Area Editor Dokumen A4">
+            <!-- Konten template akan dimuat secara otomatis oleh JavaScript -->
+        </div>
+    </main>
+
+    <!-- ==================== PANEL BELAKANG LAYAR (SIDE DRAWER DATABASE) ==================== -->
+    <!-- Overlay Gelap -->
+    <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="no-print fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden transition-opacity"></div>
+
+    <!-- Side Drawer -->
+    <aside id="dbDrawer" class="no-print fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <!-- Header Drawer -->
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+                <h2 class="text-base font-semibold flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+                    Database / Belakang Layar
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Manajemen arsip <code class="text-blue-300">database_ba_pleno.json</code></p>
+            </div>
+            <button onclick="toggleDrawer(false)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition" title="Tutup Panel">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Isi Drawer (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-6">
+            
+            <!-- Bagian 1: Import & Export JSON -->
+            <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Cadangkan & Pulihkan JSON</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition shadow-sm">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        <span>Import JSON</span>
+                        <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importDatabaseJSON(event)">
+                    </label>
+                    <button onclick="exportDatabaseJSON()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-medium transition shadow-sm">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Export JSON</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Bagian 2: Daftar Arsip Dokumen -->
+            <section>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daftar Arsip Berita Acara</h3>
+                    <span id="archiveTotalLabel" class="text-xs text-slate-500">0 dokumen</span>
+                </div>
+
+                <!-- Pencarian -->
+                <div class="relative mb-3">
+                    <input id="searchArchiveInput" type="text" oninput="renderArchiveList()" placeholder="Cari judul atau nomor surat..." 
+                        class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+
+                <!-- Container Daftar Arsip -->
+                <div id="archiveListContainer" class="space-y-2.5">
+                    <!-- Item arsip dirender oleh JS -->
+                </div>
+            </section>
+
+            <!-- Bagian 3: Sinkronisasi Google Apps Script (Opsional) -->
+            <section class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-blue-800">Sinkronisasi Google Drive (GAS)</h3>
+                    <span id="gasStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                        Lokal Saja
+                    </span>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Opsional: Masukkan URL Web App Google Apps Script Anda untuk mengambil atau mengirim <code class="text-blue-700">database_ba_pleno.json</code> langsung ke Google Drive.
+                </p>
+                <div class="space-y-2">
+                    <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" 
+                        class="w-full px-3 py-2 text-xs bg-white border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="saveGasUrl()" class="flex-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">
+                            Simpan URL
+                        </button>
+                        <button onclick="syncFromGas()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-300 hover:bg-blue-100 text-blue-700 text-xs font-medium transition" title="Ambil JSON dari Google Drive">
+                            Tarik (Pull)
+                        </button>
+                        <button onclick="syncToGas()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-300 hover:bg-blue-100 text-blue-700 text-xs font-medium transition" title="Kirim JSON ke Google Drive">
+                            Kirim (Push)
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer Drawer -->
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
+            <span>Penyimpanan Lokal: Aktif</span>
+            <button onclick="toggleDrawer(false)" class="text-blue-600 hover:underline font-medium">Kembali ke Editor</button>
+        </div>
+    </aside>
+
+    <!-- ==================== MODAL KONFIRMASI KUSTOM (PENGGANTI confirm()) ==================== -->
+    <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-5 space-y-4">
+            <h3 id="confirmModalTitle" class="text-base font-semibold text-slate-900">Konfirmasi</h3>
+            <p id="confirmModalMessage" class="text-sm text-slate-600">Apakah Anda yakin?</p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Batal</button>
+                <button id="confirmModalActionBtn" class="px-3.5 py-2 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
     </div>
-  </header>
 
-  <!-- Main Container -->
-  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+    <!-- ==================== NOTIFIKASI TOAST (PENGGANTI alert()) ==================== -->
+    <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Status & Quick Info Banner -->
-    <div id="activeDocBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-start gap-3">
-        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"></i>
-        <div>
-          <p class="text-sm font-semibold text-emerald-900">Tersimpan di Google Drive</p>
-          <p id="activeDocMeta" class="text-xs text-emerald-700">Siapa saja dapat mengedit file ini.</p>
-        </div>
-      </div>
-      <a id="activeDriveLink" href="#" target="_blank" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
-        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Buka Word di Drive
-      </a>
-    </div>
+    <!-- ==================== LOGIKA JAVASCRIPT ==================== -->
+    <script>
+        // Kunci penyimpanan di localStorage
+        const STORAGE_KEY_DB = 'database_ba_pleno_v1';
+        const STORAGE_KEY_GAS = 'gas_webapp_url_ba_pleno';
 
-    <!-- Step Tabs -->
-    <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-      <button onclick="switchTab('info')" data-tab="info" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-red-700 text-white shadow-sm">1. Info & Kop</button>
-      <button onclick="switchTab('agenda')" data-tab="agenda" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">2. Agenda Rapat</button>
-      <button onclick="switchTab('rekomendasi')" data-tab="rekomendasi" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">3. Rekomendasi</button>
-      <button onclick="switchTab('hadir')" data-tab="hadir" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">4. TTD & Daftar Hadir</button>
-    </div>
+        // State aplikasi
+        let database = [];
+        let activeDocId = null;
+        let isDirty = false;
+        let pendingConfirmCallback = null;
 
-    <!-- TAB 1: INFO & KOP -->
-    <section id="tab-info" class="tab-panel bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-        <div>
-          <h2 class="font-bold text-slate-900">Informasi Berita Acara</h2>
-          <p class="text-xs text-slate-500">Tanggal akan otomatis dikonversi ke format terbilang resmi.</p>
-        </div>
-        <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
-          <i data-lucide="image" class="w-4 h-4"></i>
-          <span id="logoStatus">Upload Logo KPU</span>
-          <input type="file" accept="image/png,image/jpeg" class="hidden" onchange="handleLogoUpload(event)" />
-        </label>
-      </div>
+        /**
+         * Menghasilkan template HTML standar Berita Acara / Notula Rapat Pleno (Bahasa Indonesia)
+         */
+        function getDefaultTemplateHTML() {
+            const today = new Date();
+            const optionsDate = { day: 'numeric', month: 'long', year: 'numeric' };
+            const formattedDate = today.toLocaleDateString('id-ID', optionsDate);
+            const dayName = today.toLocaleDateString('id-ID', { weekday: 'long' });
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nomor Berita Acara</label>
-          <input id="fNomor" type="text" placeholder="68/PK.01-BA/1223/1/2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal Rapat</label>
-          <input id="fTanggal" type="date" onchange="updateTerbilangPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pukul (Daftar Hadir)</label>
-          <input id="fPukul" type="text" value="10.00 WIB" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tempat Rapat</label>
-          <input id="fTempat" type="text" value="Aula Kantor KPU Labuhanbatu Utara" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none" />
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kota Penandatanganan</label>
-          <input id="fKota" type="text" value="Aek Kanopan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-red-600/20 focus:border-red-600 outline-none" />
-        </div>
-      </div>
+            return `
+                <!-- KOP SURAT -->
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 4px;">
+                    <tr>
+                        <td style="width: 78px; vertical-align: middle; text-align: center; padding-right: 12px;">
+                            <img src="https://placehold.co/72x72/1e3a8a/ffffff?text=LOGO" 
+                                 alt="Logo Instansi" 
+                                 onerror="this.src='https://placehold.co/72x72/cccccc/333333?text=LOGO'"
+                                 style="width: 68px; height: 68px; object-fit: contain; border-radius: 6px;">
+                        </td>
+                        <td style="vertical-align: middle; text-align: center;">
+                            <div style="font-size: 13pt; font-weight: bold; letter-spacing: 0.5px; text-transform: uppercase;">
+                                PEMERINTAH / INSTANSI / LEMBAGA PENYELENGGARA
+                            </div>
+                            <div style="font-size: 15pt; font-weight: bold; letter-spacing: 0.5px; text-transform: uppercase;">
+                                NAMA UNIT KERJA / PANITIA RAPAT PLENO
+                            </div>
+                            <div style="font-size: 10pt; margin-top: 2px;">
+                                Jl. Alamat Lengkap Instansi No. 01, Kota/Kabupaten, Kode Pos 12345<br>
+                                Telepon: (021) 1234567 | Email: sekretariat@instansi.go.id
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+                <div class="kop-divider"></div>
 
-      <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Pratinjau Kalimat Pembuka</p>
-        <p id="terbilangPreview" class="text-xs text-slate-700 leading-relaxed"></p>
-      </div>
-    </section>
+                <!-- JUDUL & NOMOR SURAT -->
+                <div style="text-align: center; margin-bottom: 18px;">
+                    <div style="font-size: 14pt; font-weight: bold; text-decoration: underline; letter-spacing: 0.5px;">
+                        BERITA ACARA RAPAT PLENO
+                    </div>
+                    <div style="font-size: 11.5pt; margin-top: 3px;">
+                        Nomor: 001/BA-PLENO/XII/${today.getFullYear()}
+                    </div>
+                </div>
 
-    <!-- TAB 2: AGENDA RAPAT -->
-    <section id="tab-agenda" class="tab-panel hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-        <div>
-          <h2 class="font-bold text-slate-900">Agenda Rapat</h2>
-          <p class="text-xs text-slate-500">Tambahkan poin utama dan sub-poin (a, b, c) jika diperlukan.</p>
-        </div>
-        <button onclick="addPoint('agenda')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center gap-1 transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> Tambah Agenda
-        </button>
-      </div>
-      <div id="agendaList" class="space-y-3"></div>
-    </section>
+                <!-- PARAGRAF PEMBUKA -->
+                <p style="text-align: justify; margin-bottom: 14px;">
+                    Pada hari ini, <strong>${dayName}</strong> tanggal <strong>${formattedDate}</strong>, bertempat di <strong>Ruang Rapat Utama</strong>, telah diselenggarakan <strong>Rapat Pleno</strong> guna membahas dan menetapkan agenda sebagaimana tercantum di bawah ini.
+                </p>
 
-    <!-- TAB 3: REKOMENDASI -->
-    <section id="tab-rekomendasi" class="tab-panel hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-        <div>
-          <h2 class="font-bold text-slate-900">Rekomendasi-Rekomendasi</h2>
-          <p class="text-xs text-slate-500">Hasil keputusan dan tindak lanjut Rapat Pleno Rutin.</p>
-        </div>
-        <button onclick="addPoint('rekomendasi')" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold flex items-center gap-1 transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> Tambah Rekomendasi
-        </button>
-      </div>
-      <div id="rekomendasiList" class="space-y-3"></div>
-    </section>
+                <!-- TABEL INFORMASI RAPAT -->
+                <table class="info-table">
+                    <tr>
+                        <td style="width: 155px; font-weight: bold;">Hari / Tanggal</td>
+                        <td style="width: 15px;">:</td>
+                        <td>${dayName}, ${formattedDate}</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Waktu</td>
+                        <td>:</td>
+                        <td>09.00 WIB s.d. Selesai</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Tempat</td>
+                        <td>:</td>
+                        <td>Ruang Rapat Utama Lantai 2</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Pimpinan Rapat</td>
+                        <td>:</td>
+                        <td>Drs. Nama Pimpinan Rapat, M.Si.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Notulis / Sekretaris</td>
+                        <td>:</td>
+                        <td>Nama Notulis, S.Kom.</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold;">Agenda Rapat</td>
+                        <td>:</td>
+                        <td>Pembahasan dan Penetapan Hasil Rapat Pleno</td>
+                    </tr>
+                </table>
 
-    <!-- TAB 4: TTD & DAFTAR HADIR -->
-    <section id="tab-hadir" class="tab-panel hidden space-y-6">
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="font-bold text-slate-900">Penandatangan Berita Acara (Komisioner)</h2>
-          <button onclick="addKomisioner()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">+ Tambah</button>
-        </div>
-        <div id="komisionerList" class="space-y-2.5"></div>
-      </div>
+                <!-- BAGIAN PEMBAHASAN -->
+                <div style="font-weight: bold; margin-top: 14px; margin-bottom: 6px;">
+                    A. POKOK-POKOK PEMBAHASAN RAPAT
+                </div>
+                <ol>
+                    <li>Pembukaan rapat oleh Pimpinan Rapat dan penyampaian maksud serta tujuan dilaksanakannya Rapat Pleno.</li>
+                    <li>Pemaparan laporan evaluasi kegiatan serta data pendukung dari masing-masing bidang terkait.</li>
+                    <li>Tanggapan, masukan, dan diskusi mendalam dari seluruh peserta rapat terhadap poin-poin strategis yang diajukan.</li>
+                </ol>
 
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="font-bold text-slate-900">Tabel Daftar Hadir</h2>
-          <button onclick="addPeserta()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">+ Tambah Peserta</button>
-        </div>
-        <div id="pesertaList" class="space-y-2.5"></div>
-      </div>
-    </section>
+                <!-- BAGIAN KEPUTUSAN / KESIMPULAN -->
+                <div style="font-weight: bold; margin-top: 16px; margin-bottom: 6px;">
+                    B. KEPUTUSAN / KESIMPULAN RAPAT
+                </div>
+                <p style="text-align: justify; margin-bottom: 6px;">
+                    Berdasarkan hasil musyawarah dan mufakat seluruh peserta Rapat Pleno, maka diputuskan dan ditetapkan hal-hal sebagai berikut:
+                </p>
+                <ol>
+                    <li>Menyetujui dan mengesahkan hasil pembahasan sebagaimana terlampir dalam dokumen rapat ini.</li>
+                    <li>Menugaskan tim terkait untuk segera menindaklanjuti hasil keputusan rapat sesuai jadwal yang telah ditetapkan.</li>
+                    <li>Hal-hal teknis lainnya yang belum diatur dalam Berita Acara ini akan dikoordinasikan lebih lanjut oleh Sekretariat.</li>
+                </ol>
 
-    <!-- Desktop Action Bar -->
-    <div class="hidden md:flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-      <button onclick="downloadLocalOnly()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center gap-2 transition">
-        <i data-lucide="download" class="w-4 h-4"></i> Download .docx Lokal
-      </button>
-      <button onclick="saveAndGenerateToDrive()" class="btn-save px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-700 to-red-800 hover:from-red-800 hover:to-red-900 text-white text-sm font-semibold flex items-center gap-2 shadow-md shadow-red-900/20 transition">
-        <i data-lucide="cloud-upload" class="w-4 h-4"></i> Simpan & Buat Word di Google Drive
-      </button>
-    </div>
-  </main>
+                <!-- PENUTUP -->
+                <p style="text-align: justify; margin-top: 16px; margin-bottom: 24px;">
+                    Demikian Berita Acara Rapat Pleno ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.
+                </p>
 
-  <!-- Mobile Sticky Bottom Bar -->
-  <div class="md:hidden fixed bottom-0 inset-x-0 glass border-t border-slate-200 p-3 z-30 flex gap-2">
-    <button onclick="downloadLocalOnly()" class="px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold flex items-center justify-center">
-      <i data-lucide="download" class="w-4 h-4"></i>
-    </button>
-    <button onclick="saveAndGenerateToDrive()" class="btn-save flex-1 py-3 rounded-xl bg-gradient-to-r from-red-700 to-red-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-red-900/20">
-      <i data-lucide="cloud-upload" class="w-4 h-4"></i> Simpan & Buat Word di Drive
-    </button>
-  </div>
+                <!-- BLOK TANDA TANGAN -->
+                <table style="width: 100%; border-collapse: collapse; margin-top: 20px; page-break-inside: avoid;">
+                    <tr>
+                        <td style="width: 50%; text-align: center; vertical-align: top; padding: 0 10px;">
+                            <div>Mengetahui,</div>
+                            <div style="font-weight: bold;">Pimpinan Rapat</div>
+                            <div style="height: 70px;"></div>
+                            <div style="font-weight: bold; text-decoration: underline;">Drs. Nama Pimpinan Rapat, M.Si.</div>
+                            <div>NIP. 19750101 200003 1 001</div>
+                        </td>
+                        <td style="width: 50%; text-align: center; vertical-align: top; padding: 0 10px;">
+                            <div>Ditetapkan pada ${formattedDate}</div>
+                            <div style="font-weight: bold;">Notulis / Sekretaris</div>
+                            <div style="height: 70px;"></div>
+                            <div style="font-weight: bold; text-decoration: underline;">Nama Notulis, S.Kom.</div>
+                            <div>NIP. 19880512 201504 2 002</div>
+                        </td>
+                    </tr>
+                </table>
+            `;
+        }
 
-  <!-- Archive Modal -->
-  <div id="archiveModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[82vh] flex flex-col shadow-2xl">
-      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-slate-900">Arsip BA Pleno (Google Drive)</h3>
-        <button onclick="closeArchiveModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div id="archiveList" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
-    </div>
-  </div>
+        // ==================== INISIALISASI APLIKASI ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDatabaseFromStorage();
+            loadGasUrlFromStorage();
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-20 right-4 z-50 hidden px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-xl"></div>
+            const editor = document.getElementById('a4Editor');
+            const titleInput = document.getElementById('docTitleInput');
 
-<script>
-  // =========================================================================
-  // GANTI URL DI BAWAH DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-  // =========================================================================
-  const GAS_URL = 'MASUKKAN_URL_WEB_APP_APPS_SCRIPT_DISINI';
+            // Jika sudah ada arsip di database, muat dokumen terakhir; jika tidak, muat template baru
+            if (database.length > 0) {
+                loadDocumentToEditor(database[0].id, false);
+            } else {
+                createNewDocument(false);
+            }
 
-  const DEFAULT_KOMISIONER = [
-    { jabatan: 'Ketua', nama: 'Bambang Desriandi' },
-    { jabatan: 'Anggota', nama: 'Muhammad Yusuf' },
-    { jabatan: 'Anggota', nama: 'James Ambarita' },
-    { jabatan: 'Anggota', nama: 'Adi Susanto' },
-    { jabatan: 'Anggota', nama: 'Darwin' }
-  ];
+            // Pantau perubahan teks di editor & judul
+            editor.addEventListener('input', markAsDirty);
+            titleInput.addEventListener('input', markAsDirty);
 
-  const DEFAULT_PESERTA = [
-    { nama: 'Bambang Desriandi', jabatan: 'Ketua' },
-    { nama: 'Muhammad Yusuf', jabatan: 'Anggota' },
-    { nama: 'James Ambarita', jabatan: 'Anggota' },
-    { nama: 'Adi Susanto', jabatan: 'Anggota' },
-    { nama: 'Darwin', jabatan: 'Anggota' },
-    { nama: 'Muhammad Azmir Daulay', jabatan: 'Sekretaris' },
-    { nama: 'Muhammad Ridwan', jabatan: 'Kasubbag KUL' },
-    { nama: 'Fachrur Razi Juned', jabatan: 'Kasubbag Rendatin' },
-    { nama: 'Chairi Asman', jabatan: 'Kasubbag Teknis dan Hukum' },
-    { nama: 'Muhammad Rajali Siregar', jabatan: 'Kasubbag SDM dan Parmas' },
-    { nama: 'Fredy Irawan Nasution', jabatan: 'Staf Pelaksana' }
-  ];
-
-  let archiveData = [];
-  let state = {};
-
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 3200);
-  }
-
-  function switchTab(name) {
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-    document.getElementById('tab-' + name).classList.remove('hidden');
-    document.querySelectorAll('.tab-btn').forEach(b => {
-      const active = b.dataset.tab === name;
-      b.className = active
-        ? 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-red-700 text-white shadow-sm'
-        : 'tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
-    });
-  }
-
-  // Konversi angka ke terbilang Indonesia (untuk tanggal & tahun)
-  function terbilang(n) {
-    const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
-    n = parseInt(n, 10);
-    if (n < 12) return satuan[n];
-    if (n < 20) return terbilang(n - 10) + ' belas';
-    if (n < 100) return terbilang(Math.floor(n / 10)) + ' puluh' + (n % 10 ? ' ' + terbilang(n % 10) : '');
-    if (n < 200) return 'seratus' + (n - 100 ? ' ' + terbilang(n - 100) : '');
-    if (n < 1000) return terbilang(Math.floor(n / 100)) + ' ratus' + (n % 100 ? ' ' + terbilang(n % 100) : '');
-    if (n < 2000) return 'seribu' + (n - 1000 ? ' ' + terbilang(n - 1000) : '');
-    return terbilang(Math.floor(n / 1000)) + ' ribu' + (n % 1000 ? ' ' + terbilang(n % 1000) : '');
-  }
-
-  function parseTanggalIndo(dateStr) {
-    const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
-    const hariArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const bulanArr = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    return {
-      hari: hariArr[d.getDay()],
-      tglNum: d.getDate(),
-      tglText: terbilang(d.getDate()),
-      bulan: bulanArr[d.getMonth()],
-      tahunNum: d.getFullYear(),
-      tahunText: terbilang(d.getFullYear()),
-      formatted: `${d.getDate()} ${bulanArr[d.getMonth()]} ${d.getFullYear()}`
-    };
-  }
-
-  function updateTerbilangPreview() {
-    const t = parseTanggalIndo(document.getElementById('fTanggal').value);
-    document.getElementById('terbilangPreview').textContent =
-      `Pada hari ini, ${t.hari}, tanggal ${t.tglText} bulan ${t.bulan} tahun ${t.tahunText}, Komisi Pemilihan Umum Kabupaten Labuhanbatu Utara telah melaksanakan Rapat Pleno Rutin...`;
-  }
-
-  function createNewRecord() {
-    const today = new Date().toISOString().split('T')[0];
-    state = {
-      id: 'ba_' + Date.now(),
-      nomor: '68/PK.01-BA/1223/1/2026',
-      tanggal: today,
-      pukul: '10.00 WIB',
-      tempat: 'Aula Kantor KPU Labuhanbatu Utara',
-      kota: 'Aek Kanopan',
-      agenda: [{ text: '', subItems: [] }],
-      rekomendasi: [{ text: '', subItems: [] }],
-      komisioner: JSON.parse(JSON.stringify(DEFAULT_KOMISIONER)),
-      peserta: JSON.parse(JSON.stringify(DEFAULT_PESERTA)),
-      driveFileId: null,
-      driveUrl: null
-    };
-    renderAll();
-    showToast('Draft baru siap diisi');
-  }
-
-  function renderAll() {
-    document.getElementById('fNomor').value = state.nomor || '';
-    document.getElementById('fTanggal').value = state.tanggal || '';
-    document.getElementById('fPukul').value = state.pukul || '';
-    document.getElementById('fTempat').value = state.tempat || '';
-    document.getElementById('fKota').value = state.kota || '';
-    updateTerbilangPreview();
-
-    const banner = document.getElementById('activeDocBanner');
-    if (state.driveUrl) {
-      banner.classList.remove('hidden');
-      document.getElementById('activeDriveLink').href = state.driveUrl;
-      document.getElementById('activeDocMeta').textContent = `Nomor: ${state.nomor} • Terakhir diperbarui: ${state.updatedAt ? new Date(state.updatedAt).toLocaleString('id-ID') : '-'}`;
-    } else {
-      banner.classList.add('hidden');
-    }
-
-    renderPoints('agenda');
-    renderPoints('rekomendasi');
-    renderKomisioner();
-    renderPeserta();
-    lucide.createIcons();
-  }
-
-  function renderPoints(type) {
-    const container = document.getElementById(type + 'List');
-    container.innerHTML = '';
-    state[type].forEach((item, idx) => {
-      const card = document.createElement('div');
-      card.className = 'p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2.5';
-      const subHtml = (item.subItems || []).map((sub, sIdx) => `
-        <div class="flex items-start gap-2 pl-4 sm:pl-6">
-          <span class="text-xs font-bold text-slate-400 pt-2.5">${String.fromCharCode(97 + sIdx)}.</span>
-          <textarea rows="2" oninput="state['${type}'][${idx}].subItems[${sIdx}]=this.value"
-            placeholder="Isi sub-poin..."
-            class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm outline-none focus:border-red-500">${sub}</textarea>
-          <button onclick="removeSubPoint('${type}', ${idx}, ${sIdx})" class="p-2 text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-        </div>
-      `).join('');
-
-      card.innerHTML = `
-        <div class="flex items-start gap-2">
-          <span class="w-6 h-6 rounded-lg bg-red-700 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-1">${idx + 1}</span>
-          <textarea rows="2" oninput="state['${type}'][${idx}].text=this.value"
-            placeholder="Tulis poin ${type}..."
-            class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-red-500">${item.text}</textarea>
-          <button onclick="removePoint('${type}', ${idx})" class="p-2 text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-        </div>
-        ${subHtml}
-        <div class="pl-8">
-          <button onclick="addSubPoint('${type}', ${idx})" class="text-xs font-semibold text-red-700 hover:underline">+ Tambah Sub-poin (a, b, c)</button>
-        </div>
-      `;
-      container.appendChild(card);
-    });
-    lucide.createIcons();
-  }
-
-  function addPoint(type) { state[type].push({ text: '', subItems: [] }); renderPoints(type); }
-  function removePoint(type, idx) { state[type].splice(idx, 1); renderPoints(type); }
-  function addSubPoint(type, idx) { state[type][idx].subItems.push(''); renderPoints(type); }
-  function removeSubPoint(type, idx, sIdx) { state[type][idx].subItems.splice(sIdx, 1); renderPoints(type); }
-
-  function renderKomisioner() {
-    const el = document.getElementById('komisionerList');
-    el.innerHTML = state.komisioner.map((k, i) => `
-      <div class="flex gap-2">
-        <input value="${k.jabatan}" oninput="state.komisioner[${i}].jabatan=this.value" class="w-28 sm:w-36 px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Jabatan" />
-        <input value="${k.nama}" oninput="state.komisioner[${i}].nama=this.value" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Nama Lengkap" />
-        <button onclick="state.komisioner.splice(${i},1);renderKomisioner()" class="p-2 text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-      </div>
-    `).join('');
-    lucide.createIcons();
-  }
-  function addKomisioner() { state.komisioner.push({ jabatan: 'Anggota', nama: '' }); renderKomisioner(); }
-
-  function renderPeserta() {
-    const el = document.getElementById('pesertaList');
-    el.innerHTML = state.peserta.map((p, i) => `
-      <div class="flex gap-2 items-center">
-        <span class="w-6 text-xs font-bold text-slate-400 text-center">${i + 1}</span>
-        <input value="${p.nama}" oninput="state.peserta[${i}].nama=this.value" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Nama Peserta" />
-        <input value="${p.jabatan}" oninput="state.peserta[${i}].jabatan=this.value" class="w-32 sm:w-52 px-3 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Jabatan" />
-        <button onclick="state.peserta.splice(${i},1);renderPeserta()" class="p-2 text-slate-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-      </div>
-    `).join('');
-    lucide.createIcons();
-  }
-  function addPeserta() { state.peserta.push({ nama: '', jabatan: '' }); renderPeserta(); }
-
-  function handleLogoUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      localStorage.setItem('kpu_logo_b64', reader.result);
-      document.getElementById('logoStatus').textContent = 'Logo Tersimpan ✓';
-      showToast('Logo KPU berhasil disimpan di browser');
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function syncFormToState() {
-    state.nomor = document.getElementById('fNomor').value.trim();
-    state.tanggal = document.getElementById('fTanggal').value;
-    state.pukul = document.getElementById('fPukul').value.trim();
-    state.tempat = document.getElementById('fTempat').value.trim();
-    state.kota = document.getElementById('fKota').value.trim();
-  }
-
-  // =========================================================================
-  // GENERATOR FILE WORD (.DOCX) SESUAI FORMAT RESMI BA PLENO KPU
-  // =========================================================================
-  async function buildDocxBlob() {
-    syncFormToState();
-    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, PageBreak, ImageRun } = window.docx;
-    const t = parseTanggalIndo(state.tanggal);
-    const font = 'Bookman Old Style';
-    const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
-    const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder };
-
-    const children = [];
-
-    // Logo KPU (jika sudah diupload)
-    const logoB64 = localStorage.getItem('kpu_logo_b64');
-    if (logoB64) {
-      const byteStr = atob(logoB64.split(',')[1]);
-      const arr = new Uint8Array(byteStr.length);
-      for (let i = 0; i < byteStr.length; i++) arr[i] = byteStr.charCodeAt(i);
-      children.push(new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 120 },
-        children: [new ImageRun({ data: arr, transformation: { width: 72, height: 80 } })]
-      }));
-    }
-
-    // Kop & Judul
-    const centerBold = (txt, size = 24, after = 40) => new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { after },
-      children: [new TextRun({ text: txt, bold: true, font, size })]
-    });
-
-    children.push(
-      centerBold('KOMISI PEMILIHAN UMUM', 24, 20),
-      centerBold('KABUPATEN LABUHANBATU UTARA', 24, 200),
-      centerBold('BERITA ACARA', 22, 20),
-      centerBold(`NOMOR: ${state.nomor}`, 22, 40),
-      centerBold('TENTANG', 22, 40),
-      centerBold('PELAKSANAAN RAPAT PLENO RUTIN', 22, 20),
-      centerBold('KOMISI PEMILIHAN UMUM KABUPATEN LABUHANBATU UTARA', 22, 240)
-    );
-
-    // Paragraf Pembuka
-    children.push(new Paragraph({
-      alignment: AlignmentType.JUSTIFIED,
-      spacing: { after: 200, line: 276 },
-      children: [new TextRun({
-        text: `Pada hari ini, ${t.hari}, tanggal ${t.tglText} bulan ${t.bulan} tahun ${t.tahunText}, Komisi Pemilihan Umum Kabupaten Labuhanbatu Utara telah melaksanakan Rapat Pleno Rutin Komisi Pemilihan Umum Kabupaten Labuhanbatu Utara. Berdasarkan pada ketentuan Pasal 60 ayat (2) dan Pasal 63 ayat (4) Peraturan Komisi Pemilihan Umum Nomor 3 Tahun 2020 tentang Perubahan atas Peraturan Komisi Pemilihan Umum Nomor 8 Tahun 2019 tentang Tata Kerja Komisi Pemilihan Umum, Komisi Pemilihan Umum Provinsi, dan Komisi Pemilihan Umum Kabupaten/Kota, maka Komisi Pemilihan Umum Kabupaten Labuhanbatu Utara menyatakan:`,
-        font, size: 22
-      })]
-    }));
-
-    // Helper Section Agenda & Rekomendasi
-    const appendPointSection = (title, items) => {
-      children.push(new Paragraph({
-        spacing: { before: 120, after: 100 },
-        children: [new TextRun({ text: title, bold: true, font, size: 22 })]
-      }));
-      items.filter(x => x.text.trim()).forEach((item, idx) => {
-        children.push(new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
-          indent: { left: 420, hanging: 300 },
-          spacing: { after: 80, line: 260 },
-          children: [new TextRun({ text: `${idx + 1}.\t${item.text.trim()}`, font, size: 22 })]
-        }));
-        (item.subItems || []).filter(s => s.trim()).forEach((sub, sIdx) => {
-          children.push(new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            indent: { left: 780, hanging: 300 },
-            spacing: { after: 60, line: 260 },
-            children: [new TextRun({ text: `${String.fromCharCode(97 + sIdx)}.\t${sub.trim()}`, font, size: 22 })]
-          }));
+            // Shortcut Ctrl+S untuk menyimpan
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    saveCurrentDocument();
+                }
+            });
         });
-      });
-    };
 
-    appendPointSection('I. Agenda Rapat', state.agenda);
-    appendPointSection('II. Rekomendasi-Rekomendasi', state.rekomendasi);
+        // ==================== FUNGSI FORMATTING TOOLBAR ====================
+        function execCmd(command, value = null) {
+            document.execCommand(command, false, value);
+            document.getElementById('a4Editor').focus();
+            markAsDirty();
+        }
 
-    // Blok Tanda Tangan Komisioner
-    children.push(
-      new Paragraph({
-        alignment: AlignmentType.RIGHT,
-        spacing: { before: 320, after: 100 },
-        children: [new TextRun({ text: `${state.kota}, ${t.formatted}`, font, size: 22 })]
-      }),
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { after: 180 },
-        children: [new TextRun({ text: 'KOMISI PEMILIHAN UMUM KABUPATEN LABUHANBATU UTARA', bold: true, font, size: 22 })]
-      })
-    );
+        function changeFontSize(sizeVal) {
+            execCmd('fontSize', sizeVal);
+        }
 
-    const ttdRows = state.komisioner.map(k => new TableRow({
-      children: [
-        new TableCell({ width: { size: 18, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ spacing: { before: 120, after: 120 }, children: [new TextRun({ text: k.jabatan, font, size: 22 })] })] }),
-        new TableCell({ width: { size: 4, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ spacing: { before: 120, after: 120 }, children: [new TextRun({ text: ':', font, size: 22 })] })] }),
-        new TableCell({ width: { size: 43, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ spacing: { before: 120, after: 120 }, children: [new TextRun({ text: k.nama, font, size: 22 })] })] }),
-        new TableCell({ width: { size: 35, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ spacing: { before: 120, after: 120 }, children: [new TextRun({ text: '……………………………', font, size: 22 })] })] })
-      ]
-    }));
-    children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders, rows: ttdRows }));
+        // ==================== MANAJEMEN DOKUMEN & DATABASE ====================
+        function loadDatabaseFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_DB);
+                database = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(database)) database = [];
+            } catch (err) {
+                console.error('Gagal membaca localStorage:', err);
+                database = [];
+            }
+            updateDbCounters();
+            renderArchiveList();
+        }
 
-    // HALAMAN BARU: DAFTAR HADIR
-    children.push(
-      new Paragraph({ children: [new PageBreak()] }),
-      centerBold('DAFTAR HADIR', 24, 200)
-    );
+        function persistDatabaseToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(database));
+                updateDbCounters();
+                renderArchiveList();
+            } catch (err) {
+                showToast('Gagal menyimpan ke penyimpanan lokal browser.', 'error');
+            }
+        }
 
-    const metaData = [
-      ['Hari', t.hari],
-      ['Tanggal', t.formatted],
-      ['Pukul', state.pukul],
-      ['Acara', 'Rapat Pleno Rutin'],
-      ['Tempat', state.tempat]
-    ];
-    children.push(new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: noBorders,
-      rows: metaData.map(([k, v]) => new TableRow({
-        children: [
-          new TableCell({ width: { size: 18, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ children: [new TextRun({ text: k, font, size: 22 })] })] }),
-          new TableCell({ width: { size: 4, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ children: [new TextRun({ text: ':', font, size: 22 })] })] }),
-          new TableCell({ width: { size: 78, type: WidthType.PERCENTAGE }, borders: noBorders, children: [new Paragraph({ children: [new TextRun({ text: v, font, size: 22 })] })] })
-        ]
-      }))
-    }));
+        function updateDbCounters() {
+            document.getElementById('dbCountBadge').textContent = database.length;
+            document.getElementById('archiveTotalLabel').textContent = `${database.length} dokumen`;
+        }
 
-    children.push(new Paragraph({ spacing: { after: 140 }, text: '' }));
+        function markAsDirty() {
+            isDirty = true;
+            const badge = document.getElementById('saveStatusBadge');
+            badge.textContent = 'Belum disimpan';
+            badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-400/25 text-amber-100';
+        }
 
-    const cellPad = { top: 80, bottom: 80, left: 100, right: 100 };
-    const headerRow = new TableRow({
-      children: ['No.', 'Nama', 'Jabatan', 'Tanda Tangan'].map((h, i) => new TableCell({
-        width: { size: [8, 34, 34, 24][i], type: WidthType.PERCENTAGE },
-        margins: cellPad,
-        children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: h, bold: true, font, size: 20 })] })]
-      }))
-    });
-    const numRow = new TableRow({
-      children: ['1', '2', '3', '4'].map((h, i) => new TableCell({
-        width: { size: [8, 34, 34, 24][i], type: WidthType.PERCENTAGE },
-        margins: { top: 40, bottom: 40, left: 80, right: 80 },
-        children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: h, bold: true, font, size: 18 })] })]
-      }))
-    });
+        function markAsSaved() {
+            isDirty = false;
+            const badge = document.getElementById('saveStatusBadge');
+            badge.textContent = 'Tersimpan';
+            badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-400/25 text-emerald-100';
+        }
 
-    const pesertaRows = state.peserta.map((p, idx) => new TableRow({
-      children: [
-        new TableCell({ margins: cellPad, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: String(idx + 1), font, size: 20 })] })] }),
-        new TableCell({ margins: cellPad, children: [new Paragraph({ children: [new TextRun({ text: p.nama, font, size: 20 })] })] }),
-        new TableCell({ margins: cellPad, children: [new Paragraph({ children: [new TextRun({ text: p.jabatan, font, size: 20 })] })] }),
-        new TableCell({ margins: cellPad, children: [new Paragraph({ children: [new TextRun({ text: '', font, size: 20 })] })] })
-      ]
-    }));
+        /**
+         * Menyimpan dokumen aktif ke array database JSON di localStorage
+         */
+        function saveCurrentDocument() {
+            const title = document.getElementById('docTitleInput').value.trim() || 'Berita Acara Tanpa Judul';
+            const contentHtml = document.getElementById('a4Editor').innerHTML;
+            const nowIso = new Date().toISOString();
 
-    children.push(new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      rows: [headerRow, numRow, ...pesertaRows]
-    }));
+            // Ekstrak potongan teks nomor surat (jika ada) untuk pratinjau di daftar arsip
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = contentHtml;
+            const plainText = tempDiv.textContent || '';
+            const nomorMatch = plainText.match(/Nomor\s*:\s*([^\n]+)/i);
+            const nomorSurat = nomorMatch ? nomorMatch[1].trim().substring(0, 45) : '-';
 
-    const ketuaNama = (state.komisioner[0] && state.komisioner[0].nama) || 'Bambang Desriandi';
-    children.push(
-      new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 360, after: 720 }, children: [new TextRun({ text: 'Ketua,', font, size: 22 })] }),
-      new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: ketuaNama, bold: true, font, size: 22 })] })
-    );
+            if (activeDocId) {
+                const idx = database.findIndex(item => item.id === activeDocId);
+                if (idx !== -1) {
+                    database[idx] = {
+                        ...database[idx],
+                        title,
+                        nomorSurat,
+                        contentHtml,
+                        updatedAt: nowIso
+                    };
+                    // Pindahkan ke paling atas agar terbaru selalu di atas
+                    const [updatedItem] = database.splice(idx, 1);
+                    database.unshift(updatedItem);
+                } else {
+                    activeDocId = 'BA-' + Date.now();
+                    database.unshift({ id: activeDocId, title, nomorSurat, contentHtml, createdAt: nowIso, updatedAt: nowIso });
+                }
+            } else {
+                activeDocId = 'BA-' + Date.now();
+                database.unshift({ id: activeDocId, title, nomorSurat, contentHtml, createdAt: nowIso, updatedAt: nowIso });
+            }
 
-    const doc = new Document({
-      sections: [{
-        properties: { page: { margin: { top: 1134, right: 1134, bottom: 1134, left: 1417 } } },
-        children
-      }]
-    });
-    return await Packer.toBlob(doc);
-  }
+            persistDatabaseToStorage();
+            markAsSaved();
+            showToast(`"${title}" berhasil disimpan ke Database.`, 'success');
+        }
 
-  function blobToBase64(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result.split(',')[1]);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  }
+        function confirmNewDocument() {
+            if (isDirty) {
+                openConfirmModal(
+                    'Buat Dokumen Baru?',
+                    'Perubahan pada dokumen saat ini belum disimpan ke database. Tetap reset ke template kosong?',
+                    () => createNewDocument(true)
+                );
+            } else {
+                createNewDocument(true);
+            }
+        }
 
-  async function downloadLocalOnly() {
-    const blob = await buildDocxBlob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BA_Pleno_${state.tanggal || 'Draft'}.docx`;
-    a.click();
-    showToast('File .docx berhasil diunduh');
-  }
+        function createNewDocument(notify = true) {
+            activeDocId = null;
+            document.getElementById('docTitleInput').value = 'Berita Acara Rapat Pleno Baru';
+            document.getElementById('a4Editor').innerHTML = getDefaultTemplateHTML();
+            markAsDirty();
+            if (notify) {
+                showToast('Template Berita Acara baru telah dimuat.', 'info');
+            }
+        }
 
-  async function saveAndGenerateToDrive() {
-    if (GAS_URL.includes('MASUKKAN_URL')) {
-      showToast('Isi GAS_URL terlebih dahulu di kode index.html!');
-      return;
-    }
-    const btns = document.querySelectorAll('.btn-save');
-    btns.forEach(b => { b.disabled = true; b.innerHTML = 'Menyimpan ke Drive...'; });
+        function loadDocumentToEditor(id, closeAfter = true) {
+            const doc = database.find(item => item.id === id);
+            if (!doc) return;
 
-    try {
-      const blob = await buildDocxBlob();
-      const base64 = await blobToBase64(blob);
-      const t = parseTanggalIndo(state.tanggal);
-      const fileName = `BA Pleno ${t.formatted}.docx`;
+            activeDocId = doc.id;
+            document.getElementById('docTitleInput').value = doc.title;
+            document.getElementById('a4Editor').innerHTML = doc.contentHtml;
+            markAsSaved();
+            renderArchiveList();
 
-      // Gunakan text/plain agar bebas error CORS di Google Apps Script
-      const res = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'save', record: state, docxBase64: base64, fileName })
-      });
-      const json = await res.json();
-      if (json.status === 'ok') {
-        state = json.record;
-        renderAll();
-        await loadArchive();
-        showToast('Berhasil disimpan & Word dibuat di Google Drive!');
-      } else {
-        throw new Error(json.message);
-      }
-    } catch (err) {
-      showToast('Gagal menyimpan: ' + err.message);
-    } finally {
-      btns.forEach(b => { b.disabled = false; b.innerHTML = '<i data-lucide="cloud-upload" class="w-4 h-4"></i> Simpan & Buat Word di Drive'; });
-      lucide.createIcons();
-    }
-  }
+            if (closeAfter) {
+                toggleDrawer(false);
+                showToast(`Memuat "${doc.title}" ke editor.`, 'info');
+            }
+        }
 
-  async function loadArchive() {
-    if (GAS_URL.includes('MASUKKAN_URL')) return;
-    try {
-      const res = await fetch(GAS_URL);
-      const json = await res.json();
-      if (json.status === 'ok') {
-        archiveData = json.data || [];
-        document.getElementById('archiveCount').textContent = archiveData.length;
-      }
-    } catch (e) { console.error(e); }
-  }
+        function duplicateDocument(id) {
+            const doc = database.find(item => item.id === id);
+            if (!doc) return;
 
-  function openArchiveModal() {
-    const list = document.getElementById('archiveList');
-    if (!archiveData.length) {
-      list.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Belum ada arsip tersimpan di Google Drive.</p>';
-    } else {
-      list.innerHTML = archiveData.map(item => `
-        <div class="p-3.5 rounded-xl border border-slate-200 hover:border-red-300 transition flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="font-semibold text-sm text-slate-900 truncate">${item.nomor || 'Tanpa Nomor'}</p>
-            <p class="text-xs text-slate-500">Tanggal: ${item.tanggal} • ${item.agenda?.length || 0} Agenda</p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            ${item.driveUrl ? `<a href="${item.driveUrl}" target="_blank" class="p-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100" title="Buka Word di Drive"><i data-lucide="external-link" class="w-4 h-4"></i></a>` : ''}
-            <button onclick="editFromArchive('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Edit</button>
-          </div>
-        </div>
-      `).join('');
-    }
-    document.getElementById('archiveModal').classList.remove('hidden');
-    lucide.createIcons();
-  }
+            const nowIso = new Date().toISOString();
+            const copy = {
+                ...doc,
+                id: 'BA-' + Date.now(),
+                title: `${doc.title} (Salinan)`,
+                createdAt: nowIso,
+                updatedAt: nowIso
+            };
+            database.unshift(copy);
+            persistDatabaseToStorage();
+            showToast('Dokumen berhasil diduplikat.', 'success');
+        }
 
-  function closeArchiveModal() { document.getElementById('archiveModal').classList.add('hidden'); }
-  function editFromArchive(id) {
-    const found = archiveData.find(x => x.id === id);
-    if (found) { state = JSON.parse(JSON.stringify(found)); renderAll(); closeArchiveModal(); showToast('Draft dimuat untuk diedit'); }
-  }
+        function confirmDeleteDocument(id) {
+            const doc = database.find(item => item.id === id);
+            if (!doc) return;
 
-  // Init
-  if (localStorage.getItem('kpu_logo_b64')) document.getElementById('logoStatus').textContent = 'Logo Tersimpan ✓';
-  createNewRecord();
-  loadArchive();
-</script>
+            openConfirmModal(
+                'Hapus Arsip?',
+                `Apakah Anda yakin ingin menghapus "${doc.title}" dari database? Tindakan ini tidak dapat dibatalkan.`,
+                () => {
+                    database = database.filter(item => item.id !== id);
+                    if (activeDocId === id) {
+                        activeDocId = null;
+                        markAsDirty();
+                    }
+                    persistDatabaseToStorage();
+                    showToast('Arsip berhasil dihapus.', 'info');
+                }
+            );
+        }
+
+        // ==================== RENDER DAFTAR ARSIP DI DRAWER ====================
+        function renderArchiveList() {
+            const container = document.getElementById('archiveListContainer');
+            const query = (document.getElementById('searchArchiveInput').value || '').toLowerCase().trim();
+
+            const filtered = database.filter(doc => {
+                return (doc.title || '').toLowerCase().includes(query) ||
+                       (doc.nomorSurat || '').toLowerCase().includes(query);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+                        <p class="text-sm font-medium text-slate-600">Belum ada arsip ditemukan</p>
+                        <p class="text-xs text-slate-400 mt-1">Klik tombol "Simpan ke Database" di atas untuk menyimpan dokumen aktif.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(doc => {
+                const isActive = doc.id === activeDocId;
+                const dateLabel = doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('id-ID', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                }) : '-';
+
+                return `
+                    <div class="p-3 rounded-xl border ${isActive ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white hover:border-slate-300'} transition shadow-sm">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(doc.title)}</h4>
+                                    ${isActive ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-600 text-white rounded">Aktif</span>' : ''}
+                                </div>
+                                <p class="text-xs text-slate-500 truncate mt-0.5">No: ${escapeHtml(doc.nomorSurat || '-')}</p>
+                                <p class="text-[11px] text-slate-400 mt-1">Diubah: ${dateLabel}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-slate-100">
+                            <button onclick="loadDocumentToEditor('${doc.id}', true)" class="flex-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">
+                                Muat ke Editor
+                            </button>
+                            <button onclick="duplicateDocument('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition" title="Duplikat">
+                                Duplikat
+                            </button>
+                            <button onclick="confirmDeleteDocument('${doc.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium transition" title="Hapus">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== CETAK PDF & EXPORT .DOC ====================
+        function printDocument() {
+            window.print();
+        }
+
+        /**
+         * Mengunduh isi kertas A4 sebagai file Microsoft Word (.doc)
+         */
+        function exportToWord() {
+            const title = (document.getElementById('docTitleInput').value.trim() || 'Berita_Acara_Pleno')
+                .replace(/[^a-zA-Z0-9_\-\s]/g, '')
+                .replace(/\s+/g, '_');
+            const content = document.getElementById('a4Editor').innerHTML;
+
+            const wordHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                      xmlns:w='urn:schemas-microsoft-com:office:word' 
+                      xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset="utf-8">
+                    <title>${escapeHtml(title)}</title>
+                    <style>
+                        @page {
+                            size: A4 portrait;
+                            margin: 2cm 2.2cm 2cm 2.2cm;
+                        }
+                        body {
+                            font-family: 'Times New Roman', Times, serif;
+                            font-size: 12pt;
+                            line-height: 1.5;
+                            color: #000000;
+                        }
+                        table.info-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin: 12px 0 18px 0;
+                        }
+                        table.info-table td {
+                            padding: 3px 5px;
+                            vertical-align: top;
+                        }
+                        .kop-divider {
+                            border-top: 3px solid #000000;
+                            border-bottom: 1px solid #000000;
+                            height: 4px;
+                            margin: 8px 0 16px 0;
+                        }
+                    </style>
+                </head>
+                <body>${content}</body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${title}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast(`File "${title}.doc" berhasil diunduh.`, 'success');
+        }
+
+        // ==================== IMPORT & EXPORT JSON ====================
+        function exportDatabaseJSON() {
+            const dataStr = JSON.stringify(database, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'database_ba_pleno.json';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('File database_ba_pleno.json berhasil diunduh.', 'success');
+        }
+
+        function importDatabaseJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed)) {
+                        throw new Error('Format JSON harus berupa array daftar dokumen.');
+                    }
+                    database = parsed;
+                    persistDatabaseToStorage();
+                    showToast(`Berhasil mengimpor ${database.length} dokumen dari JSON.`, 'success');
+                } catch (err) {
+                    showToast('Gagal membaca file JSON: ' + err.message, 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== SINKRONISASI GOOGLE APPS SCRIPT (OPSIONAL) ====================
+        function loadGasUrlFromStorage() {
+            const savedUrl = localStorage.getItem(STORAGE_KEY_GAS) || '';
+            document.getElementById('gasUrlInput').value = savedUrl;
+            updateGasStatus(savedUrl ? 'ready' : 'local');
+        }
+
+        function saveGasUrl() {
+            const url = document.getElementById('gasUrlInput').value.trim();
+            localStorage.setItem(STORAGE_KEY_GAS, url);
+            updateGasStatus(url ? 'ready' : 'local');
+            showToast(url ? 'URL Google Apps Script disimpan.' : 'URL GAS dikosongkan (mode lokal).', 'info');
+        }
+
+        function updateGasStatus(state, customText = '') {
+            const badge = document.getElementById('gasStatusBadge');
+            if (state === 'ready') {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-700';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>${customText || 'Siap Sinkron'}`;
+            } else if (state === 'syncing') {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-700';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${customText || 'Menyinkronkan...'}`;
+            } else if (state === 'connected') {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${customText || 'Tersinkron'}`;
+            } else if (state === 'error') {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-700';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>${customText || 'Gagal Koneksi'}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Lokal Saja`;
+            }
+        }
+
+        async function syncFromGas() {
+            const url = document.getElementById('gasUrlInput').value.trim();
+            if (!url) {
+                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+            updateGasStatus('syncing', 'Mengambil...');
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (!Array.isArray(data)) throw new Error('Respon bukan array JSON.');
+                database = data;
+                persistDatabaseToStorage();
+                updateGasStatus('connected', 'Tersinkron');
+                showToast(`Berhasil menarik ${database.length} arsip dari Google Drive.`, 'success');
+            } catch (err) {
+                updateGasStatus('error');
+                showToast('Gagal menarik data dari GAS: ' + err.message, 'error');
+            }
+        }
+
+        async function syncToGas() {
+            const url = document.getElementById('gasUrlInput').value.trim();
+            if (!url) {
+                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'error');
+                return;
+            }
+            updateGasStatus('syncing', 'Mengirim...');
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(database)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                updateGasStatus('connected', 'Tersinkron');
+                showToast('Database berhasil dikirim ke Google Drive.', 'success');
+            } catch (err) {
+                updateGasStatus('error');
+                showToast('Gagal mengirim data ke GAS: ' + err.message, 'error');
+            }
+        }
+
+        // ==================== KONTROL DRAWER, MODAL, & TOAST ====================
+        function toggleDrawer(open) {
+            const drawer = document.getElementById('dbDrawer');
+            const backdrop = document.getElementById('drawerBackdrop');
+            if (open) {
+                backdrop.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+                renderArchiveList();
+            } else {
+                drawer.classList.add('translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('confirmModalActionBtn').onclick = () => {
+                if (typeof pendingConfirmCallback === 'function') {
+                    pendingConfirmCallback();
+                }
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info} transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
 </body>
 </html>
